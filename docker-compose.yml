@@ -6,6 +6,6 @@ services:
     restart: 'no'
     environment:
       ORIGIN: 'https://skyra.pw'
-      SKYRA_API_URL: 'https://api.skyra.pw'
+      SKYRA_API_URL: '${SKYRA_API_URL:-}'
     ports:
       - '8281:8281'
