@@ -12,7 +12,7 @@
 		guild: Guild;
 		languages: readonly Language[];
 		settings: Settings;
-		onsave: (settings: Settings) => void;
+		onsave: (guildId: string, settings: Settings) => void;
 	}
 
 	const { page, guild, languages, settings, onsave }: Props = $props();
@@ -54,13 +54,15 @@
 	}
 
 	const save: SubmitFunction = () => {
+		// Another server can be open by the time the answer arrives:
+		const guildId = guild.id;
 		status = 'saving';
 		return async ({ result }) => {
 			status = 'idle';
 			errors = [];
 			loggedOut = result.type === 'failure' && result.data?.loggedOut === true;
 			if (result.type === 'success') {
-				onsave(result.data!.settings as Settings);
+				onsave(guildId, result.data!.settings as Settings);
 				changes = {};
 				status = 'saved';
 			} else if (result.type === 'failure') {
@@ -94,7 +96,8 @@
 	</p>
 {/if}
 
-<form method="POST" {@attach fromAction(enhance, () => save)}>
+<!-- Going back changes the address before the page, so without an action, this could save to the server that is still loading: -->
+<form method="POST" action="/servers/{guild.id}/{page.id}" {@attach fromAction(enhance, () => save)}>
 	<input type="hidden" name="changes" value={JSON.stringify(changes)} />
 
 	<fieldset disabled={status === 'saving'}>

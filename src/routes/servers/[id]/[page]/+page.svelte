@@ -15,5 +15,5 @@
 </svelte:head>
 
 {#key `${data.guild.id}/${current.id}`}
-	<SettingsForm page={current} guild={data.guild} languages={data.languages} settings={dashboard.settings} onsave={dashboard.replace} />
+	<SettingsForm page={current} guild={data.guild} languages={data.languages} settings={dashboard.settings} onsave={dashboard.update} />
 {/key}

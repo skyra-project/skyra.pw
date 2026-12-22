@@ -11,14 +11,16 @@
 	const current = $derived(pages.find((entry) => entry.id === page.params.page));
 	let menu = $state<HTMLDetailsElement>();
 
-	// Saving answers with the new settings, which replace the ones this server was loaded with:
+	// Saving answers with the page's new settings, which go over the ones this server was loaded with:
 	let saved = $state.raw<{ loaded: Settings; settings: Settings }>();
 	const settings = $derived(saved?.loaded === data.settings ? saved.settings : data.settings);
 	setDashboard({
 		get settings() {
 			return settings;
 		},
-		replace: (next) => (saved = { loaded: data.settings, settings: next })
+		update(guildId, next) {
+			if (guildId === data.guild.id) saved = { loaded: data.settings, settings: { ...settings, ...next } };
+		}
 	});
 
 	const incomplete = $derived(new Set(pages.filter((entry) => findMissingDuration(entry, settings))));

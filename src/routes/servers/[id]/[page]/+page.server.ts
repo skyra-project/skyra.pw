@@ -23,7 +23,7 @@ export const actions: Actions = {
 		if (!changes) return fail(400, { errors: ['These settings are not valid'] });
 
 		try {
-			return { settings: pickSettings(await updateSettings(user.id, params.id, changes)) };
+			return { settings: pickSettings(await updateSettings(user.id, params.id, changes), fields) };
 		} catch (cause) {
 			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons.map((reason) => useLabel(fields, reason)) });
 			throw cause;
