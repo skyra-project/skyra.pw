@@ -2391,7 +2391,6 @@ __metadata:
     react: ^18.2.0
     react-color: ^2.19.3
     react-dom: ^18.2.0
-    react-emoji-render: ^2.0.1
     react-markdown: ^8.0.5
     react-virtuoso: ^4.1.0
     rehype-raw: ^6.1.1
@@ -2404,7 +2403,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@skyra/discord-components-core@npm:^3.6.0":
+"@skyra/discord-components-core@npm:3.6.0":
   version: 3.6.0
   resolution: "@skyra/discord-components-core@npm:3.6.0"
   dependencies:
@@ -2412,6 +2411,17 @@ __metadata:
     clsx: ^1.2.1
     hex-to-rgba: ^2.0.1
   checksum: 006fdd3da0675e989407a799672e7ba504e89ed0d3cc53c01f9fad5ea1204e36d1d94223c7768a3c1ecd1a9bc0f4514d7b2bbd602be57d9b407baa2310a17c4f
+  languageName: node
+  linkType: hard
+
+"@skyra/discord-components-core@patch:@skyra/discord-components-core@npm%3A3.6.0#./.yarn/patches/@skyra-discord-components-core-npm-3.6.0-1e387e3022.patch::locator=%40skyra-project%2Fdashboard%40workspace%3A.":
+  version: 3.6.0
+  resolution: "@skyra/discord-components-core@patch:@skyra/discord-components-core@npm%3A3.6.0#./.yarn/patches/@skyra-discord-components-core-npm-3.6.0-1e387e3022.patch::version=3.6.0&hash=18f544&locator=%40skyra-project%2Fdashboard%40workspace%3A."
+  dependencies:
+    "@stencil/core": ^2.22.1
+    clsx: ^1.2.1
+    hex-to-rgba: ^2.0.1
+  checksum: 909ed6a67b36ff592a1475adb21d498b459bfeb0a8e7a2281550b8c934e8e3c1834b9b8555d1c59500906679b722b1dee6f1f5b89cc41098adf96a29df94642f
   languageName: node
   linkType: hard
 
@@ -3772,13 +3782,6 @@ __metadata:
   version: 1.0.3
   resolution: "chrome-trace-event@npm:1.0.3"
   checksum: cb8b1fc7e881aaef973bd0c4a43cd353c2ad8323fb471a041e64f7c2dd849cde4aad15f8b753331a32dda45c973f032c8a03b8177fc85d60eaa75e91e08bfb97
-  languageName: node
-  linkType: hard
-
-"classnames@npm:^2.2.5":
-  version: 2.3.2
-  resolution: "classnames@npm:2.3.2"
-  checksum: 2c62199789618d95545c872787137262e741f9db13328e216b093eea91c85ef2bfb152c1f9e63027204e2559a006a92eb74147d46c800a9f96297ae1d9f96f4e
   languageName: node
   linkType: hard
 
@@ -6237,15 +6240,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"invariant@npm:^2.2.1":
-  version: 2.2.4
-  resolution: "invariant@npm:2.2.4"
-  dependencies:
-    loose-envify: ^1.0.0
-  checksum: cc3182d793aad82a8d1f0af697b462939cb46066ec48bbf1707c150ad5fad6406137e91a262022c269702e01621f35ef60269f6c0d7fd178487959809acdfb14
-  languageName: node
-  linkType: hard
-
 "ip@npm:^2.0.0":
   version: 2.0.1
   resolution: "ip@npm:2.0.1"
@@ -6986,13 +6980,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash.flatten@npm:^4.2.0, lodash.flatten@npm:^4.4.0":
-  version: 4.4.0
-  resolution: "lodash.flatten@npm:4.4.0"
-  checksum: 0ac34a393d4b795d4b7421153d27c13ae67e08786c9cbb60ff5b732210d46f833598eee3fb3844bb10070e8488efe390ea53bb567377e0cb47e9e630bf0811cb
-  languageName: node
-  linkType: hard
-
 "lodash.isfunction@npm:^3.0.9":
   version: 3.0.9
   resolution: "lodash.isfunction@npm:3.0.9"
@@ -7004,13 +6991,6 @@ __metadata:
   version: 4.0.6
   resolution: "lodash.isplainobject@npm:4.0.6"
   checksum: 29c6351f281e0d9a1d58f1a4c8f4400924b4c79f18dfc4613624d7d54784df07efaff97c1ff2659f3e085ecf4fff493300adc4837553104cef2634110b0d5337
-  languageName: node
-  linkType: hard
-
-"lodash.isstring@npm:^4.0.1":
-  version: 4.0.1
-  resolution: "lodash.isstring@npm:4.0.1"
-  checksum: eaac87ae9636848af08021083d796e2eea3d02e80082ab8a9955309569cb3a463ce97fd281d7dc119e402b2e7d8c54a23914b15d2fc7fff56461511dc8937ba0
   languageName: node
   linkType: hard
 
@@ -7120,7 +7100,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"loose-envify@npm:^1.0.0, loose-envify@npm:^1.1.0, loose-envify@npm:^1.4.0":
+"loose-envify@npm:^1.1.0, loose-envify@npm:^1.4.0":
   version: 1.4.0
   resolution: "loose-envify@npm:1.4.0"
   dependencies:
@@ -8760,7 +8740,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prop-types@npm:^15.0.0, prop-types@npm:^15.5.10, prop-types@npm:^15.5.8, prop-types@npm:^15.6.2, prop-types@npm:^15.8.1":
+"prop-types@npm:^15.0.0, prop-types@npm:^15.5.10, prop-types@npm:^15.6.2, prop-types@npm:^15.8.1":
   version: 15.8.1
   resolution: "prop-types@npm:15.8.1"
   dependencies:
@@ -8865,22 +8845,6 @@ __metadata:
   peerDependencies:
     react: ^18.2.0
   checksum: 7d323310bea3a91be2965f9468d552f201b1c27891e45ddc2d6b8f717680c95a75ae0bc1e3f5cf41472446a2589a75aed4483aee8169287909fcd59ad149e8cc
-  languageName: node
-  linkType: hard
-
-"react-emoji-render@npm:^2.0.1":
-  version: 2.0.1
-  resolution: "react-emoji-render@npm:2.0.1"
-  dependencies:
-    classnames: ^2.2.5
-    emoji-regex: ^8.0.0
-    lodash.flatten: ^4.4.0
-    prop-types: ^15.5.8
-    string-replace-to-array: ^1.0.1
-  peerDependencies:
-    react: ">=0.14.0"
-    react-dom: ">=0.14.0"
-  checksum: 317864740b74eaf6576671dd7d72f41a56a396abeea6a47373149a8ecfb8275f3a890a5af48f42fee1c4c0ec72bd66de9edcbbb7fd6b2dd7eeee0d85efee7618
   languageName: node
   linkType: hard
 
@@ -9762,17 +9726,6 @@ __metadata:
   version: 0.3.1
   resolution: "string-argv@npm:0.3.1"
   checksum: efbd0289b599bee808ce80820dfe49c9635610715429c6b7cc50750f0437e3c2f697c81e5c390208c13b5d5d12d904a1546172a88579f6ee5cbaaaa4dc9ec5cf
-  languageName: node
-  linkType: hard
-
-"string-replace-to-array@npm:^1.0.1":
-  version: 1.0.3
-  resolution: "string-replace-to-array@npm:1.0.3"
-  dependencies:
-    invariant: ^2.2.1
-    lodash.flatten: ^4.2.0
-    lodash.isstring: ^4.0.1
-  checksum: f0da1bf239934739471166cd34d5003b386f660db40cc1c6842eae4f250656b80ffc5983bdef344f934fc897d1df4ae6efff9ce43a663a6ab450d53b618a83c6
   languageName: node
   linkType: hard
 
