@@ -133,7 +133,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 			const names = overlaps.map((id) => preview?.users.find((user) => user.id === id)?.name ?? getRoleName(id)).join(', ');
 			reasons.push(
 				permission
-					? `Some or all of it is denied to ${names}. If you allow it, those who also have ${target} will be able to use it, because in Discord one allowed role is enough.`
+					? `Some or all of it is denied to ${names}. If you allow it, those who also have ${target} will be able to use it, because this permission wins in Discord.`
 					: `Members who also have ${names} will still be able to use it, because in Discord one allowed role is enough.`
 			);
 		}
