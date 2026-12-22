@@ -9,12 +9,17 @@ interface DashboardUser {
 	guilds: UserGuild[];
 }
 
+/** Gets who is using the dashboard, or sends them to log in. */
+export async function requireUser(cookies: Cookies, pathname: string): Promise<DashboardUser> {
+	return (await getUser(cookies)) ?? redirect(302, `/oauth/skyra/login?to=${encodeURIComponent(pathname)}`);
+}
+
 /**
- * Gets who is using the dashboard, or sends them to log in.
+ * Gets who is using the dashboard, or `null` if they have to log in.
  *
  * Their servers come from Discord with their token, so a session stops working once the token is revoked, which logging out does.
  */
-export async function requireUser(cookies: Cookies, pathname: string): Promise<DashboardUser> {
+export async function getUser(cookies: Cookies): Promise<DashboardUser | null> {
 	if (!hasDashboard) error(404, 'This page does not exist');
 
 	const session = getSession(cookies, 'skyra');
@@ -30,5 +35,5 @@ export async function requireUser(cookies: Cookies, pathname: string): Promise<D
 	}
 
 	deleteSession(cookies, 'skyra');
-	redirect(302, `/oauth/skyra/login?to=${encodeURIComponent(pathname)}`);
+	return null;
 }

@@ -446,11 +446,19 @@ export const pages: readonly Page[] = [
 			{
 				title: 'Filter',
 				description: 'Mentioning a member is worth 1 point, a role is worth 2, and everyone is worth 5.',
+				// Skyra sets no maximum for these numbers, so these are the largest her database can hold:
 				fields: [
 					{ key: 'noMentionSpamEnabled', type: 'toggle', label: 'Enabled' },
 					{ key: 'noMentionSpamAlerts', type: 'toggle', label: 'Warn members who are close to the ban' },
-					{ key: 'noMentionSpamMentionsAllowed', type: 'number', label: 'Points allowed', min: 0, max: 1000 },
-					{ key: 'noMentionSpamTimePeriod', type: 'number', label: 'Time to forget the points', min: 0, max: 3600, unit: 'seconds' }
+					{ key: 'noMentionSpamMentionsAllowed', type: 'number', label: 'Points allowed', min: 0, max: 32_767 },
+					{
+						key: 'noMentionSpamTimePeriod',
+						type: 'number',
+						label: 'Time to forget the points',
+						min: 0,
+						max: 2_147_483_647,
+						unit: 'seconds'
+					}
 				]
 			}
 		]

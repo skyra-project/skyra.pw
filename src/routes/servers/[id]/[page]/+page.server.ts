@@ -1,7 +1,7 @@
 import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
 import { isValidValue } from '#lib/dashboard/values.ts';
 import { SettingsError, updateSettings } from '#lib/server/api.ts';
-import { requireUser } from '#lib/server/dashboard.ts';
+import { getUser } from '#lib/server/dashboard.ts';
 import { pickSettings } from '#lib/server/settings.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,9 +11,11 @@ export const load: PageServerLoad = ({ params }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, cookies, request, url }) => {
+	default: async ({ params, cookies, request }) => {
 		const page = getPage(params.page) ?? error(404, 'This page does not exist');
-		const user = await requireUser(cookies, url.pathname);
+		const user = await getUser(cookies);
+		// Going to log in would lose the changes:
+		if (!user) return fail(401, { loggedOut: true });
 		if (!user.guilds.some((guild) => guild.id === params.id)) error(404, 'You are not in this server');
 
 		const fields = getFields(page);

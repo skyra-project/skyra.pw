@@ -1,6 +1,6 @@
 /**
  * A stand-in for the internal routes of Skyra's API, to work on the dashboard without running Skyra. It keeps the settings in
- * memory, and answers for any server, so it works with the ones your Discord account is in.
+ * memory, and works with the servers your Discord account is in. Their IDs decide which of them have Skyra, and which you can manage.
  *
  * Run it with `yarn dev:api`, and set `SKYRA_API_URL` and `SKYRA_API_SECRET` as `.env.example` explains.
  */
@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { getFields, pages, type Field } from '../src/lib/dashboard/pages.ts';
 
 const Port = Number(process.env.FAKE_API_PORT ?? 8282);
-const Secret = process.env.SKYRA_API_SECRET ?? 'development';
+const Secret = process.env.SKYRA_API_SECRET ?? 'development-secret-for-yarn-dev-api';
 
 const fields = pages.flatMap(getFields);
 const servers = new Map<string, Record<string, unknown>>();
@@ -39,6 +39,13 @@ function getSettings(id: string) {
 		servers.get(id) ?? Object.fromEntries([['id', id], ['stickyRoles', []], ...fields.map((field) => [field.key, getDefault(field)])]);
 	servers.set(id, settings);
 	return settings;
+}
+
+type Access = 'missing' | 'denied' | 'allowed';
+
+function getServerAccess(id: string): Access {
+	const rest = BigInt(id) % 5n;
+	return rest === 0n ? 'missing' : rest === 4n ? 'denied' : 'allowed';
 }
 
 const makeId = (index: number) => String(254360814063058944n + BigInt(index));
@@ -98,16 +105,16 @@ createServer(async (request, response) => {
 	const route = `${request.method} ${request.url}`;
 	if (route === 'GET /languages') return respond(200, ['en-US', 'en-GB', 'es-ES', 'de', 'ja', 'pt-BR']);
 	if (route === 'POST /guilds/access') {
-		// One in three servers does not have Skyra, to see how those look:
-		const guildIds = (body.guildIds as string[]).filter((_, index) => index % 3 !== 2);
+		const entries = (body.guildIds as string[]).map((id) => ({ id, access: getServerAccess(id) }));
 		return respond(
 			200,
-			guildIds.map((id) => ({ id, canManage: true }))
+			entries.filter(({ access }) => access !== 'missing').map(({ id, access }) => ({ id, canManage: access === 'allowed' }))
 		);
 	}
 
 	const [, id, settings] = /^\/guilds\/(\d+)(\/settings)?$/.exec(request.url ?? '') ?? [];
-	if (!id) return respond(404, { error: 'Not Found' });
+	if (!id || getServerAccess(id) === 'missing') return respond(404, { error: 'Not Found' });
+	if (getServerAccess(id) === 'denied') return respond(403, { error: 'Forbidden' });
 	if (request.method === 'GET') return respond(200, settings ? getSettings(id) : getGuild(id));
 	if (request.method !== 'PATCH' || !settings) return respond(405, { error: 'Method Not Allowed' });
 

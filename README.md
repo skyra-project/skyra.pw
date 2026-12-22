@@ -43,8 +43,8 @@ image works for both, configured with these variables:
 | `SESSION_SECRET`      | None, so there is no login     |
 
 The Discord application needs `<ORIGIN>/oauth/skyra/callback` among its OAuth2
-redirects. Search engines are told to leave out every `ORIGIN` but the default
-one.
+redirects. `SKYRA_API_SECRET` and `SESSION_SECRET` need at least 32 characters.
+Search engines are told to leave out every `ORIGIN` but the default one.
 
 ## Links
 

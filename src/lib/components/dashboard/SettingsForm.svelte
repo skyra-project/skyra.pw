@@ -18,6 +18,7 @@
 
 	let changes = $state.raw<Settings>({});
 	let errors = $state.raw<string[]>([]);
+	let loggedOut = $state(false);
 	let status = $state<'idle' | 'saving' | 'saved'>('idle');
 
 	const isDirty = $derived(Object.keys(changes).length > 0);
@@ -38,6 +39,7 @@
 	function discard() {
 		changes = {};
 		errors = [];
+		loggedOut = false;
 	}
 
 	const save: SubmitFunction = () => {
@@ -45,6 +47,7 @@
 		return async ({ result }) => {
 			status = 'idle';
 			errors = [];
+			loggedOut = result.type === 'failure' && result.data?.loggedOut === true;
 			if (result.type === 'success') {
 				onsave(result.data!.settings as Settings);
 				changes = {};
@@ -91,6 +94,15 @@
 	<div class="sticky bottom-4 z-10 mt-8 flex flex-col gap-2" aria-live="polite">
 		{#if needsDuration}
 			<p class="alert alert-warning">Timeouts do nothing without a duration.</p>
+		{/if}
+		{#if loggedOut}
+			<p class="alert alert-error">
+				<span>
+					You are not logged in anymore, so this was not saved.
+					<a href="/oauth/skyra/login?to=/servers" target="_blank" rel="external" class="link">Log in again in a new tab</a>, then come back
+					and save.
+				</span>
+			</p>
 		{/if}
 		{#if errors.length}
 			<ul class="alert block list-inside list-disc alert-error">

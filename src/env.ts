@@ -1,5 +1,11 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
+function parseSecret(name: string, value: string | undefined) {
+	if (!value) return undefined;
+	if (value.length < 32) throw new Error(`${name} must have at least 32 characters`);
+	return value;
+}
+
 export const variables = defineEnvVars({
 	SKYRA_API_URL: {
 		description: "The base URL of Skyra's API",
@@ -7,15 +13,11 @@ export const variables = defineEnvVars({
 	},
 	SKYRA_API_SECRET: {
 		description: "The secret Skyra's API identifies this website with. Without it, there is no dashboard",
-		schema: (value) => value || undefined
+		schema: (value) => parseSecret('SKYRA_API_SECRET', value)
 	},
 	SESSION_SECRET: {
 		description: 'The secret that encrypts the session cookies. Without it, nobody can log in',
-		schema: (value) => {
-			if (!value) return undefined;
-			if (value.length < 32) throw new Error('SESSION_SECRET must have at least 32 characters');
-			return value;
-		}
+		schema: (value) => parseSecret('SESSION_SECRET', value)
 	},
 	SKYRA_CLIENT_ID: {
 		public: true,
