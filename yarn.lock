@@ -2416,12 +2416,12 @@ __metadata:
 
 "@skyra/discord-components-core@patch:@skyra/discord-components-core@npm%3A3.6.0#./.yarn/patches/@skyra-discord-components-core-npm-3.6.0-1e387e3022.patch::locator=%40skyra-project%2Fdashboard%40workspace%3A.":
   version: 3.6.0
-  resolution: "@skyra/discord-components-core@patch:@skyra/discord-components-core@npm%3A3.6.0#./.yarn/patches/@skyra-discord-components-core-npm-3.6.0-1e387e3022.patch::version=3.6.0&hash=18f544&locator=%40skyra-project%2Fdashboard%40workspace%3A."
+  resolution: "@skyra/discord-components-core@patch:@skyra/discord-components-core@npm%3A3.6.0#./.yarn/patches/@skyra-discord-components-core-npm-3.6.0-1e387e3022.patch::version=3.6.0&hash=c514a7&locator=%40skyra-project%2Fdashboard%40workspace%3A."
   dependencies:
     "@stencil/core": ^2.22.1
     clsx: ^1.2.1
     hex-to-rgba: ^2.0.1
-  checksum: 909ed6a67b36ff592a1475adb21d498b459bfeb0a8e7a2281550b8c934e8e3c1834b9b8555d1c59500906679b722b1dee6f1f5b89cc41098adf96a29df94642f
+  checksum: 72159c98a0a0184cb987b1da5785253bdd0bf54b302cd4e65710f41a53f49851aab4a00d4bffacb0cf65be491ba489ad021498d0b1469779977af42cbf1cfc0c
   languageName: node
   linkType: hard
 

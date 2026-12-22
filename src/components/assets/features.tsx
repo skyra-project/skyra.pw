@@ -62,8 +62,9 @@ export default [
 							slot="embeds"
 							color="#F44336"
 							authorImage="/home/fox.webp"
-							authorName="mira.k (100000000000000001)"
+							authorName="@mira.k (100000000000000001)"
 							image="/home/bridge.webp"
+							imageAlt="A red fox crossing a snowy wooden bridge at dusk"
 						>
 							<DiscordEmbedDescription slot="description">Look who I met on my walk this morning!</DiscordEmbedDescription>
 							<DiscordEmbedFooter slot="footer" timestamp={new Date()}>
@@ -88,7 +89,7 @@ export default [
 						<DiscordCommand slot="reply" profile="kyra" command="/whois" />
 						<DiscordEmbed slot="embeds" color="#F0B232" thumbnail="/home/fox.webp">
 							<DiscordEmbedDescription slot="description">
-								<DiscordMention>Mira</DiscordMention> - <strong>mira.k</strong> (<code>100000000000000001</code>)
+								<DiscordMention>Mira</DiscordMention> - <strong>@mira.k</strong> (<code>100000000000000001</code>)
 								<br />
 								<br />
 								<strong>User Since</strong>: 4 years ago
