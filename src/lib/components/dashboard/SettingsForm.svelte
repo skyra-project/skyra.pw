@@ -84,7 +84,14 @@
 				{#if section.description}<p class="text-sm text-base-content/70">{section.description}</p>{/if}
 				<div class="mt-2 divide-y divide-base-300">
 					{#each section.fields as field (field.key)}
-						<SettingField {field} {guild} {languages} value={getValue(field.key)} onchange={(value) => setValue(field.key, value)} />
+						<SettingField
+							{field}
+							{guild}
+							{languages}
+							value={getValue(field.key)}
+							changed={field.key in changes}
+							onchange={(value) => setValue(field.key, value)}
+						/>
 					{/each}
 				</div>
 			</section>

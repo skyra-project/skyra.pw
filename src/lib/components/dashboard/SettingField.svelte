@@ -11,12 +11,14 @@
 	interface Props {
 		field: Field;
 		value: unknown;
+		/** Whether the value is not the saved one. */
+		changed: boolean;
 		guild: Guild;
 		languages: readonly Language[];
 		onchange: (value: unknown) => void;
 	}
 
-	const { field, value, guild, languages, onchange }: Props = $props();
+	const { field, value, changed, guild, languages, onchange }: Props = $props();
 
 	const describedby = $derived(field.description ? `${field.key}-description` : undefined);
 	const list = $derived((value ?? []) as string[]);
@@ -81,12 +83,13 @@
 		{:else if field.type === 'duration'}
 			<DurationInput id={field.key} value={value as number | null} none={field.none} {onchange} {describedby} />
 		{:else if field.type === 'number'}
+			<!-- Saved values can be over the limits, which must not prevent saving the others: -->
 			<label class="input w-full">
 				<input
 					id={field.key}
 					type="number"
-					min={field.min}
-					max={field.max}
+					min={changed ? field.min : undefined}
+					max={changed ? field.max : undefined}
 					step="1"
 					required
 					aria-describedby={describedby}
