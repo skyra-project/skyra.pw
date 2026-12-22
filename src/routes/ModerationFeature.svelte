@@ -50,7 +50,7 @@
 	</p>
 	<p>
 		<span class="icon-inline icon-[ph--binoculars-duotone] text-purple-500"></span>
-		Do you prefer to ban or time out members by hand? Skyra can log that too. For timeouts, it also gets the moderator and the reason from the audit
+		Do you prefer to ban or time out members by hand? Skyra can log that too. For timeouts, she also gets the moderator and the reason from the audit
 		log.
 	</p>
 
