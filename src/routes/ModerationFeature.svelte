@@ -50,8 +50,8 @@
 	</p>
 	<p>
 		<span class="icon-inline icon-[ph--binoculars-duotone] text-purple-500"></span>
-		Skyra can also listen for external moderation actions. You prefer banning by hand than by app? Good news, Skyra can be configured to listen and
-		log external bans, retrieving the reason from audit logs!
+		Do you prefer to ban or time out members by hand? Skyra can log that too. For timeouts, it also gets the moderator and the reason from the audit
+		log.
 	</p>
 
 	{#snippet preview()}
