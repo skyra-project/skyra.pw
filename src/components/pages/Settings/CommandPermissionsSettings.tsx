@@ -15,10 +15,23 @@ interface CommandPermissionsSettingsProps {
 
 type Choice = 'keep' | 'allow' | 'deny';
 
-/** The most permissions Discord allows on a command. */
-const MaximumCommandPermissions = 100;
-
 const getKey = (proposal: Pick<CommandPermissionProposal, 'command' | 'id'>) => `${proposal.command}:${proposal.id}`;
+
+/**
+ * Gets the choices the user already made, as the ones left may not be the default. Whatever they didn't send stays that way,
+ * and if somebody changed the command since then, they only get back what is still the same as in Skyra.
+ */
+const restoreChoices = (proposals: CommandPermissionProposal[], changes: CommandPermissionChange[]): Record<string, Choice> => {
+	const changesByKey = new Map(changes.map((change) => [getKey(change), change]));
+	return Object.fromEntries(
+		proposals.flatMap((proposal): [string, Choice][] => {
+			const key = getKey(proposal);
+			const change = changesByKey.get(key);
+			if (change?.version === proposal.version) return [[key, change.permission ? 'allow' : 'deny']];
+			return change && change.permission === proposal.permission ? [] : [[key, 'keep']];
+		})
+	);
+};
 
 const getErrorText = (status: number | undefined) => {
 	switch (status) {
@@ -61,7 +74,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 					})
 				);
 			} else if (pending) {
-				setError('You cancelled in Discord, so nothing was changed.');
+				setError('You cancelled in Discord, so nothing was changed. Your choices are still below.');
 			}
 		} catch (err) {
 			const { status } = err as Response;
@@ -71,7 +84,9 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		}
 
 		try {
-			setPreview(await apiFetch<CommandPermissionsPreview>(`/guilds/${guildId}/command-permissions`));
+			const preview = await apiFetch<CommandPermissionsPreview>(`/guilds/${guildId}/command-permissions`);
+			setPreview(preview);
+			if (pending) setChoices(restoreChoices(preview.proposals, pending.changes));
 		} catch (err) {
 			setError(getErrorText((err as Response).status));
 		}
@@ -282,11 +297,6 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	const undecided = decisions.filter((proposal) => getChoice(proposal) === 'keep').length;
 	const opened = proposals.filter((proposal) => getChoice(proposal) === 'allow' && getDenied(proposal).length > 0).length;
 	const closed = proposals.filter((proposal) => getChoice(proposal) === 'deny' && getDependents(proposal).length > 0).length;
-	const full = (preview?.commands ?? []).filter(({ id, size }) => {
-		const added = proposals.filter((entry) => entry.command === id && entry.current === null && getChoice(entry) !== 'keep').length;
-		return added > 0 && size + added > MaximumCommandPermissions;
-	});
-
 	const applied = results.filter((result) => result.status === 'applied').length;
 	const isDenyingAny = changes.some((change) => !change.permission);
 
@@ -327,7 +337,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							permissions has to apply it.
 						</Alert>
 					)}
-					{preview && proposals.length === 0 && (
+					{preview && proposals.length === 0 && preview.oversized.length === 0 && (
 						<Alert severity="success">
 							{preview.unchanged > 0
 								? "There's nothing left to copy, Discord already has everything from Skyra."
@@ -358,6 +368,12 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 						<Alert severity="info">
 							This server has no administrator roles in Skyra, so its denials never applied to members with Manage Server. In Discord
 							they do, except for members with Administrator.
+						</Alert>
+					)}
+					{preview && preview.oversized.length > 0 && (
+						<Alert severity="warning">
+							These would have more than 100 permissions in Discord, which is the most it allows, so they were left out:{' '}
+							{preview.oversized.join(', ')}. You can set them up in Server Settings, Integrations, Skyra.
 						</Alert>
 					)}
 					{preview && preview.disabled.length > 0 && (
@@ -428,13 +444,6 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							<Alert severity="warning">
 								{closed === 1 ? '1 of your choices takes' : `${closed} of your choices take`} a command from members who are allowed
 								to use it in Skyra.
-							</Alert>
-						)}
-						{full.length > 0 && (
-							<Alert severity="warning">
-								These would have more than {MaximumCommandPermissions} permissions in Discord, which is the most it allows, so they
-								won&apos;t change: {full.map((command) => command.name).join(', ')}. Set some of them to Don&apos;t change to make
-								room.
 							</Alert>
 						)}
 					</Box>

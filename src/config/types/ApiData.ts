@@ -102,12 +102,13 @@ export interface CommandPermissionProposal extends Omit<CommandPermissionChange,
 }
 
 export interface CommandPermissionsPreview {
-	/** The `size` is how many permissions the command has in Discord. */
-	commands: { id: string; name: string; size: number; replaces: string | null }[];
+	commands: { id: string; name: string; replaces: string | null }[];
 	users: { id: string; name: string }[];
 	absentUsers: string[];
 	proposals: CommandPermissionProposal[];
 	unchanged: number;
+	/** The commands that were left out, as they'd have more permissions than Discord allows. */
+	oversized: string[];
 	disabled: string[];
 	hasAdministratorRoles: boolean;
 	hasModeratorRoles: boolean;
