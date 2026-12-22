@@ -13,7 +13,11 @@ interface CategoryProps {
 
 const Category: FC<CategoryProps> = ({ categoryName, commands, searchValue }) => {
 	const filterCommands = useCallback(
-		({ name, slashName }: FlattenedCommand) => [name, slashName].some((value) => value?.toLowerCase().includes(searchValue.toLowerCase())),
+		({ name, slashName }: FlattenedCommand) => {
+			// The names have no slash, but the page shows one:
+			const query = searchValue.trim().toLowerCase().replace(/^\//, '');
+			return [name, slashName].some((value) => value?.toLowerCase().includes(query));
+		},
 		[searchValue]
 	);
 
