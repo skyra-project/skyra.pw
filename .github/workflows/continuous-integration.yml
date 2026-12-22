@@ -6,24 +6,27 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  Linting:
-    name: Linting NodeJS
+  Checking:
+    name: Check formatting and types
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Project
         uses: actions/checkout@v4
-      - name: Add problem matchers
-        run: echo "::add-matcher::.github/problemMatchers/eslint.json"
-      - name: Use Node.js v20
+      - name: Use Node.js v26
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: yarn
       - name: Install Dependencies
         run: yarn --immutable
-      - name: Run ESLint
-        run: yarn lint --fix=false
+      - name: Check formatting
+        run: yarn format:check
+      - name: Check types
+        run: yarn typecheck
 
   Building:
     name: Compile source code
@@ -31,12 +34,10 @@ jobs:
     steps:
       - name: Checkout Project
         uses: actions/checkout@v4
-      - name: Add problem matchers
-        run: echo "::add-matcher::.github/problemMatchers/tsc.json"
-      - name: Use Node.js v20
+      - name: Use Node.js v26
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: yarn
       - name: Install Dependencies
         run: yarn --immutable

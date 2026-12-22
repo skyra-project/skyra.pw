@@ -1,46 +1,38 @@
-# Base Stage
-FROM node:20-alpine AS base
+FROM node:26-alpine AS base
 
 WORKDIR /home/node/app
 
-RUN apk add --no-cache dumb-init jq libc6-compat curl
-
-ENV YARN_DISABLE_GIT_HOOKS=1
-ENV NEXT_TELEMETRY_DISABLED=1
-
-ENTRYPOINT ["dumb-init", "--"]
-
-# Dependencies stage
+# Dependencies and build stage
 FROM base AS builder
 
-COPY --chown=node:node package.json ./
-COPY --chown=node:node yarn.lock ./
-COPY --chown=node:node .yarnrc.yml .
-COPY --chown=node:node .yarn/ .yarn/
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn/releases/ .yarn/releases/
 
-RUN yarn install --immutable
+RUN node .yarn/releases/yarn-*.cjs install --immutable
 
+COPY tsconfig.json vite.config.ts ./
+COPY static/ static/
 COPY src/ src/
-COPY scripts/ scripts/
 
-RUN yarn build
+RUN node .yarn/releases/yarn-*.cjs build
 
 # Runner stage
 FROM base AS runner
 
-COPY --from=builder --chown=node:node /home/node/app/src/public ./src/public
-COPY --from=builder --chown=node:node /home/node/app/src/.next/standalone ./
-COPY --from=builder --chown=node:node /home/node/app/src/.next/static ./src/.next/static
+RUN apk add --no-cache dumb-init
 
-ENV PORT=8281
 ENV NODE_ENV="production"
 ENV NODE_OPTIONS="--enable-source-maps"
-ENV HOSTNAME="0.0.0.0"
+ENV HOST="0.0.0.0"
+ENV PORT=8281
+ENV ORIGIN="https://skyra.pw"
 
-RUN chown -R node:node /home/node/app/
+COPY --chown=node:node package.json ./
+COPY --from=builder --chown=node:node /home/node/app/build ./build
 
 USER node
 
 EXPOSE 8281
 
-CMD ["node", "src/server.js"]
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "build"]

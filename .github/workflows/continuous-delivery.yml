@@ -8,7 +8,8 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/continuous-delivery.yml'
-      - 'scripts/sitemapGenerator.mjs'
+      - 'static/**'
+      - 'vite.config.ts'
       - 'package.json'
       - 'yarn.lock'
       - 'Dockerfile'

@@ -4,36 +4,39 @@
 
 ## Set-Up
 
-To run the dashboard locally, you'll need a local version of Skyra running.
+The website is built with [SvelteKit](https://svelte.dev/docs/kit),
+[Tailwind CSS](https://tailwindcss.com), and [daisyUI](https://daisyui.com).
 
-After forking/cloning this repo to a folder locally:
+1. Install [Node.js](https://nodejs.org) 26, or use [Volta](https://volta.sh) to
+   get the right versions.
+2. Install the dependencies with `yarn`.
+3. Run `yarn dev` to start the development server at http://localhost:5173.
 
-1. Duplicate `.env.development` and rename it to `.env.development.local`
-2. Replace the value of `NEXT_PUBLIC_CLIENT_ID` to your bot's ID
-3. Go to the Discord developer portal: https://discord.com/developers/applications/
-4. Select your bot application and go to the `OAuth2` tab
-5. Add redirect URL's for `http://localhost:3000/oauth/callback` and `http://localhost:3000/oauth/guild`
-6. Run a local instance of Skyra, be sure to follow it's local development guidelines as well.
+The commands page reads from Skyra's public API. To use a local Skyra instead,
+copy `.env.example` to `.env` and set `SKYRA_API_URL` to its address.
 
--   You have to set the CLIENT_ID, CLIENT_SECRET in Skyra's configuration to your own bot properly!
-
-7. Install dependencies with `yarn`.
-8. Run `yarn dev` to start the NextJS dev server
+| Command          | Description                                              |
+| ---------------- | -------------------------------------------------------- |
+| `yarn build`     | Builds the website into `build/`, run with `yarn start`. |
+| `yarn typecheck` | Checks the types in TypeScript and Svelte files.         |
+| `yarn format`    | Formats the code with Prettier.                          |
 
 ## Links
 
 **Skyra links**
 
--   [Skyra Invite Link](https://invite.skyra.pw)
--   [Support Server](https://join.skyra.pw)
--   [Patreon](https://donate.skyra.pw/patreon)
+- [Skyra Invite Link](https://invite.skyra.pw)
+- [Support Server](https://join.skyra.pw)
+- [Patreon](https://donate.skyra.pw/patreon)
 
 ## Buy us some doughnuts
 
-Skyra Project is open source and always will be, even if we don't get donations. That said, we know there are amazing people who
-may still want to donate just to show their appreciation. Thanks you very much in advance!
+Skyra Project is open source and always will be, even if we don't get donations.
+That said, we know there are amazing people who may still want to donate just to
+show their appreciation. Thanks you very much in advance!
 
-We accept donations through Patreon, BitCoin, Ethereum, and Litecoin. You can use the buttons below to donate through your method of choice.
+We accept donations through Patreon, BitCoin, Ethereum, and Litecoin. You can
+use the buttons below to donate through your method of choice.
 
 | Donate With |         QR         |                                                                  Address                                                                  |
 | :---------: | :----------------: | :---------------------------------------------------------------------------------------------------------------------------------------: |
@@ -45,7 +48,8 @@ We accept donations through Patreon, BitCoin, Ethereum, and Litecoin. You can us
 
 ## Contributors
 
-Please make sure to read the [Contributing Guide][contributing] before making a pull request.
+Please make sure to read the [Contributing Guide][contributing] before making a
+pull request.
 
 Thank you to all the people who already contributed to Skyra Project!
 
@@ -53,7 +57,8 @@ Thank you to all the people who already contributed to Skyra Project!
   <img src="https://contrib.rocks/image?repo=skyra-project/skyra.pw" />
 </a>
 
-[contributing]: https://github.com/skyra-project/.github/blob/main/.github/CONTRIBUTING.md
+[contributing]:
+  https://github.com/skyra-project/.github/blob/main/.github/CONTRIBUTING.md
 [patreonimage]: https://cdn.skyra.pw/gh-assets/patreon.png
 [paypalimage]: https://cdn.skyra.pw/gh-assets/paypal.png
 [bitcoinimage]: https://cdn.skyra.pw/gh-assets/bitcoin.png

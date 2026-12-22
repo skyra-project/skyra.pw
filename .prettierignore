@@ -1,2 +1,8 @@
-src/.next/
-src/next-env.d.ts
+.svelte-kit/
+.yarn/
+build/
+node_modules/
+static/
+LICENSE.md
+yarn.lock
+.github/
