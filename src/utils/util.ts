@@ -1,9 +1,9 @@
-import type { TransformedLoginData } from '@config/types/ApiData';
+import type { FlattenedCommand, TransformedLoginData } from '@config/types/ApiData';
 import type { Selfmod } from '@config/types/ConfigurableData';
 import type { GuildSettings } from '@config/types/GuildSettings';
 import Router from 'next/router';
 import type { ValuesType } from 'utility-types';
-import { BASE_API_URL, FetchMethods, LocalStorageKeys } from './constants';
+import { BASE_API_URL, FetchMethods, LocalStorageKeys, type ExpirableLocalStorageStructure } from './constants';
 import isBrowser from './isBrowser';
 import { Time } from './skyraUtils';
 
@@ -58,6 +58,20 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}) {
 	} else {
 		return jsonResponse as T;
 	}
+}
+
+/** Gets the commands, which are kept for an hour unless they are refreshed. */
+export async function fetchCommands(refresh = false): Promise<FlattenedCommand[]> {
+	const saved = refresh ? null : loadState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands);
+	if (saved) {
+		// The website used to keep them for six days, those lists can be older than an hour:
+		const remaining = saved.expire - Date.now();
+		if (process.env.NODE_ENV === 'development' || (remaining > 0 && remaining <= Time.Hour)) return saved.data;
+	}
+
+	const data = await apiFetch<FlattenedCommand[]>('/commands');
+	saveState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands, { expire: Date.now() + Time.Hour, data });
+	return data;
 }
 
 type SetPackCallback = (newPack: Partial<TransformedLoginData>) => void;
