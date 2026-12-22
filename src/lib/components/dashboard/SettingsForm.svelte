@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
-	import { getFields, HardAction, type Field, type Page } from '#lib/dashboard/pages.ts';
+	import { HardAction, type Field, type Page } from '#lib/dashboard/pages.ts';
 	import type { Guild, Language, Settings } from '#lib/dashboard/types.ts';
-	import { needsDuration } from '#lib/dashboard/values.ts';
+	import { findMissingDuration, needsDuration } from '#lib/dashboard/values.ts';
 	import { fromAction } from 'svelte/attachments';
 	import SettingField from './SettingField.svelte';
 
@@ -23,10 +23,10 @@
 	let status = $state<'idle' | 'saving' | 'saved'>('idle');
 
 	const isDirty = $derived(Object.keys(changes).length > 0);
-	/** The mute or timeout that was saved without a duration, before they needed one. */
+	/** The saved mute or timeout without a duration, unless it was changed. */
 	const endless = $derived.by(() => {
-		const field = getFields(page).find((field) => isNeeded(field) && !isChanged(field) && !getValue(field.key));
-		return field?.type === 'duration' ? getValue(field.punishment!) : null;
+		const field = findMissingDuration(page, settings);
+		return field?.type === 'duration' && !isChanged(field) ? settings[field.punishment!] : null;
 	});
 
 	function getValue(key: string) {

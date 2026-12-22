@@ -1,4 +1,5 @@
-import { HardAction, MaxDuration, TimeoutDuration, type Field, type TextKind } from './pages.ts';
+import { getFields, HardAction, MaxDuration, TimeoutDuration, type Field, type Page, type TextKind } from './pages.ts';
+import type { Settings } from './types.ts';
 
 const SnowflakePattern = /^\d{17,20}$/;
 const MaxListLength = 1000;
@@ -34,6 +35,13 @@ export function isValidValue(field: Field, value: unknown): boolean {
 /** Whether a punishment cannot be permanent. */
 export function needsDuration(action: unknown) {
 	return action === HardAction.Mute || action === HardAction.Timeout;
+}
+
+/** Finds the missing duration of a mute or timeout, which could be saved without one before they needed it. */
+export function findMissingDuration(page: Page, settings: Settings) {
+	return getFields(page).find(
+		(field) => field.type === 'duration' && field.punishment && needsDuration(settings[field.punishment]) && !settings[field.key]
+	);
 }
 
 export function isTimeoutDuration(value: unknown) {
