@@ -21,9 +21,15 @@ const key = SESSION_SECRET ? Buffer.from(hkdfSync('sha256', SESSION_SECRET, '', 
 /** Whether sessions can be created, which needs a secret. */
 export const hasSessions = key !== null;
 
+/**
+ * What the cookies need so browsers accept the `__Host-` prefix, which stops the other websites under the same domain from
+ * setting them. Browsers also take these from http://localhost, except for Safari.
+ */
+export const HostCookie = { path: '/', secure: true, httpOnly: true, sameSite: 'lax' } as const;
+
 /** Each app has its own login, and so its own cookie. */
 function getCookieName(app: AppId) {
-	return `${app}-auth`;
+	return `__Host-${app}-auth`;
 }
 
 export function getSessionUser(cookies: Cookies, app: AppId): User | null {
@@ -38,11 +44,11 @@ export function getSessionUser(cookies: Cookies, app: AppId): User | null {
 export function setSessionUser(cookies: Cookies, app: AppId, user: User) {
 	const name = getCookieName(app);
 	const value = encrypt({ user, expiresAt: Date.now() + MaxAge * 1000 }, name);
-	cookies.set(name, value, { path: '/', maxAge: MaxAge, httpOnly: true, sameSite: 'lax' });
+	cookies.set(name, value, { ...HostCookie, maxAge: MaxAge });
 }
 
 export function deleteSession(cookies: Cookies, app: AppId) {
-	cookies.delete(getCookieName(app), { path: '/' });
+	cookies.delete(getCookieName(app), HostCookie);
 }
 
 // The cookie's name is authenticated too, so one app's session can't be used as another's.

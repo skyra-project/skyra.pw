@@ -1,5 +1,5 @@
-import { fetchUser, getLogin } from '#lib/server/oauth.ts';
-import { setSessionUser } from '#lib/server/session.ts';
+import { fetchUser, getLogin, getStateCookie } from '#lib/server/oauth.ts';
+import { HostCookie, setSessionUser } from '#lib/server/session.ts';
 import type { User } from '#lib/user.ts';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -7,14 +7,14 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, url, cookies }) => {
 	const login = getLogin(params.app);
 
-	const { name, path } = login.stateCookie;
-	const [state, returnPath = login.app.path] = cookies.get(name)?.split(':') ?? [];
-	cookies.delete(name, { path });
-	if (!state || state !== url.searchParams.get('state')) error(400, 'This login expired, please try again');
+	const stateCookie = getStateCookie(login, url.searchParams.get('state') ?? '');
+	const returnPath = cookies.get(stateCookie);
+	if (!returnPath) error(400, 'This login expired, please try again');
+	cookies.delete(stateCookie, HostCookie);
 
-	// There is no code when the person cancels:
+	// There is no code when the person cancels, and the page they came from could ask them to log in again:
 	const code = url.searchParams.get('code');
-	if (!code) redirect(302, returnPath);
+	if (!code) redirect(302, login.app.path);
 
 	let user: User;
 	try {
