@@ -1,9 +1,6 @@
 import { Paper } from '@mui/material';
-import Link from '@routing/Link';
 import {
-	DiscordActionRow,
-	DiscordAttachments,
-	DiscordButton,
+	DiscordCommand,
 	DiscordEmbed,
 	DiscordEmbedDescription,
 	DiscordEmbedField,
@@ -51,22 +48,27 @@ export default [
 		)
 	},
 	{
-		name: 'Fun',
+		name: 'Logs',
 		text: [
-			'Skyra can brighten up your server with many commands for adding fun and social interaction to your server.',
-			'She can create a random blurb of text using markov, roll a magic eightball, generate memes, and much much more!'
+			'When someone deletes a message, Skyra can post what it said in a channel you choose, pictures included.',
+			'She can also log edited messages, who joins and leaves, and every moderation case.',
+			'You decide which logs are on, and which channels she leaves out.'
 		].join(' '),
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="kyra">Skyra, markov</DiscordMessage>
 					<DiscordMessage profile="skyra">
-						<DiscordEmbed slot="embeds" color="#FF9D01">
-							<DiscordEmbedDescription slot="description">
-								Big mama is beyond Merlin's powers I'm basing this though i like it, and calls <code>renderToString()</code> and throw
-								if I'd add test to them are down to go that can be <i>reviewed</i> by myself and its loaded from google them the
-								client due to send the avatar in actually did automod stuff need to the dice! You rolled the id wdym
-							</DiscordEmbedDescription>
+						<DiscordEmbed
+							slot="embeds"
+							color="#F44336"
+							authorImage="/home/fox.webp"
+							authorName="mira.k (100000000000000001)"
+							image="/home/bridge.webp"
+						>
+							<DiscordEmbedDescription slot="description">Look who I met on my walk this morning!</DiscordEmbedDescription>
+							<DiscordEmbedFooter slot="footer" timestamp={new Date()}>
+								Message Deleted • #photo-corner
+							</DiscordEmbedFooter>
 						</DiscordEmbed>
 					</DiscordMessage>
 				</DiscordMessages>
@@ -74,191 +76,37 @@ export default [
 		)
 	},
 	{
-		name: 'Tools',
+		name: 'Members',
 		text: [
-			'Skyra gives you many useful tools at your fingertips.',
-			'From searching YouTube or Wikipedia, to looking up games on IGDB or the Nintendo eShop, or even movies on TheMovieDatabase.',
-			"She can also create polls, quote messages, get full size versions of users' avatars, and more!"
+			'Get to know someone before you decide what to do.',
+			'Skyra shows how long they have been on Discord and in your server, which roles they have, and what they are allowed to do.'
 		].join(' '),
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="kyra">Skyra, youtube Big Buck Bunny</DiscordMessage>
 					<DiscordMessage profile="skyra">
-						<DiscordEmbed
-							slot="embeds"
-							color="#FF0000"
-							provider="YouTube"
-							authorName="Blender"
-							authorUrl="https://www.youtube.com/user/BlenderFoundation"
-							url="https://youtu.be/aqz-KE-bpKQ"
-							video="https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_1080p_stereo.ogg"
-							embedTitle="Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film"
-							image="https://cdn.skyra.pw/dashboard/bigbuckbunny.jpg"
-						></DiscordEmbed>
-						<DiscordAttachments slot="components">
-							<DiscordActionRow>
-								<DiscordButton type="primary" emoji="/twemojis/fast_reverse.svg" emojiName="⏪" />
-								<DiscordButton type="primary" emoji="/twemojis/left_arrow.svg" emojiName="◀️" />
-								<DiscordButton type="primary" emoji="/twemojis/right_arrow.svg" emojiName="▶️" />
-								<DiscordButton type="primary" emoji="/twemojis/fast_forward.svg" emojiName="⏩" />
-								<DiscordButton type="destructive" emoji="/twemojis/stop_button.svg" emojiName="⏹" />
-							</DiscordActionRow>
-						</DiscordAttachments>
-					</DiscordMessage>
-				</DiscordMessages>
-			</Paper>
-		)
-	},
-	{
-		name: 'Pokémon',
-		text: [
-			'Skyra has a rich dataset of Pokémon data.',
-			'You can query for data on any Pokémon, get details on items, moves and abilities.',
-			'You can find how types match up or learn whether a Pokémon can learn a certain move.',
-			'Data is (nearly) always up-to-date by using the amazing GraphQL Pokémon API!'
-		].join(' '),
-		previewContent: (
-			<Paper elevation={1}>
-				<DiscordMessages>
-					<DiscordMessage profile="favna">Skyra, pokedex Dragonite</DiscordMessage>
-					<DiscordMessage profile="skyra">
-						<DiscordEmbed
-							slot="embeds"
-							color="#A3501A"
-							authorImage="https://cdn.skyra.pw/img/pokemon/dex.png"
-							authorName="#149 - Dragonite"
-							thumbnail="https://play.pokemonshowdown.com/sprites/ani/dragonite.gif"
-						>
+						<DiscordCommand slot="reply" profile="kyra" command="/whois" />
+						<DiscordEmbed slot="embeds" color="#F0B232" thumbnail="/home/fox.webp">
+							<DiscordEmbedDescription slot="description">
+								<DiscordMention>Mira</DiscordMention> - <strong>mira.k</strong> (<code>100000000000000001</code>)
+								<br />
+								<br />
+								<strong>User Since</strong>: 4 years ago
+								<br />
+								<strong>Member Since</strong>: last year
+							</DiscordEmbedDescription>
 							<DiscordEmbedFields slot="fields">
-								<DiscordEmbedField fieldTitle="Type(s)" inline inlineIndex={1}>
-									Dragon, Flying
+								<DiscordEmbedField fieldTitle="Roles [2]">
+									<DiscordMention type="role" color="#F0B232">
+										Photographer
+									</DiscordMention>{' '}
+									<DiscordMention type="role" color="#64B5F6">
+										Early Bird
+									</DiscordMention>
 								</DiscordEmbedField>
-								<DiscordEmbedField fieldTitle="Abilities" inline inlineIndex={2}>
-									Inner Focus, <i>Multiscale</i>
-								</DiscordEmbedField>
-								<DiscordEmbedField fieldTitle="Gender Ratio" inline inlineIndex={3}>
-									50%{' '}
-									<span role="img" aria-label="male">
-										♂️
-									</span>{' '}
-									| 50%{' '}
-									<span role="img" aria-label="female">
-										♀️
-									</span>
-								</DiscordEmbedField>
-								<DiscordEmbedField fieldTitle="Evolutionary line">
-									<code>Dratini</code> → <code>Dragonair</code> (30) → <strong>Dragonite (55)</strong>
-								</DiscordEmbedField>
-								<DiscordEmbedField fieldTitle="Base Stats">
-									HP: <strong>91</strong>, ATK: <strong>134</strong>, DEF: <strong>95</strong>, SPA: <strong>100</strong>, SPD:{' '}
-									<strong>100</strong>, SPE: <strong>80</strong> (<i>BST</i>: <strong>600</strong>)
-								</DiscordEmbedField>
-								<DiscordEmbedField fieldTitle="External resources">
-									<Link
-										TextTypographyProps={{
-											style: {
-												fontFamily: 'Whitney',
-												lineHeight: 1.25
-											}
-										}}
-										href="https://bulbapedia.bulbagarden.net/wiki/dragonite_%28Pokemon%29"
-										text="Bulbapedia"
-									/>{' '}
-									|{' '}
-									<Link
-										TextTypographyProps={{
-											style: {
-												fontFamily: 'Whitney',
-												lineHeight: 1.25
-											}
-										}}
-										href="https://www.serebii.net/pokedex-swsh/dragonite"
-										text="Serebii"
-									/>{' '}
-									|{' '}
-									<Link
-										TextTypographyProps={{
-											style: {
-												fontFamily: 'Whitney',
-												lineHeight: 1.25
-											}
-										}}
-										href="https://www.smogon.com/dex/ss/pokemon/dragonite"
-										text="Smogon"
-									/>
-								</DiscordEmbedField>
+								<DiscordEmbedField fieldTitle="Key Permissions">Manage Messages, Manage Nicknames</DiscordEmbedField>
 							</DiscordEmbedFields>
-							<DiscordEmbedFooter slot="footer">1/3</DiscordEmbedFooter>
 						</DiscordEmbed>
-						<DiscordAttachments slot="components">
-							<DiscordActionRow>
-								<DiscordButton type="primary" emoji="/twemojis/fast_reverse.svg" emojiName="⏪" />
-								<DiscordButton type="primary" emoji="/twemojis/left_arrow.svg" emojiName="◀️" />
-								<DiscordButton type="primary" emoji="/twemojis/right_arrow.svg" emojiName="▶️" />
-								<DiscordButton type="primary" emoji="/twemojis/fast_forward.svg" emojiName="⏩" />
-								<DiscordButton type="destructive" emoji="/twemojis/stop_button.svg" emojiName="⏹" />
-							</DiscordActionRow>
-						</DiscordAttachments>
-					</DiscordMessage>
-				</DiscordMessages>
-			</Paper>
-		)
-	},
-	{
-		name: 'Anime',
-		text: [
-			'Skyra has many anime related commands.',
-			"You can make Skyra slap that annoying guy that likes Ram instead of Rem, or see the cutest anime cats that you just can't wait to cuddle to death.",
-			"If you're just looking for your next watch or read, then Skyra has you covered by letting you look up anime and manga on anilist.co and kitsu.io."
-		].join(' '),
-		previewContent: (
-			<Paper elevation={1}>
-				<DiscordMessages>
-					<DiscordMessage profile="favna">Skyra, anime Pokemon</DiscordMessage>
-					<DiscordMessage profile="skyra">
-						<DiscordEmbed
-							slot="embeds"
-							color="#80C33E"
-							embedTitle="Pokémon"
-							url="https://anilist.co/anime/527"
-							image="https://img.anili.st/media/527"
-						>
-							<DiscordEmbedDescription slot="description">
-								<strong>Romanized name:</strong> Pocket Monsters
-								<br />
-								<strong>English name:</strong> Pokémon
-								<br />
-								<strong>Native name:</strong> ポケットモンスター
-								<br />
-								<strong>Country of origin:</strong> JP
-								<br />
-								<strong>Amount of episodes:</strong> 276
-								<br />
-								<strong>Episode length:</strong> 24 minutes
-								<br />
-								<strong>Includes adult content:</strong> No
-								<br />
-								<strong>External links:</strong> <a href="https://www.netflix.com/title/70297439">Netflix</a> and{' '}
-								<a href="https://watch.pokemon.com/en-us/season.html?id=pokemon-indigo-league-vol-1">Official Site</a>
-								<br />
-								<br />A young boy named Satoshi embarks on a journey to become a "Pokémon Master" with his first Pokémon, Pikachu.
-								Joining him on his travels are Takeshi, a girl-obsessed Rock Pokemon Trainer, and Kasumi, a tomboyish Water Pokémon
-								Trainer who may have a crush on him. Satoshi and Co. end up traveling through various regions, including Kanto, the
-								Orange Islands, and Johto, and then enter the Pokémon League competitions there. Along the way, they run into many
-								confrontations with Musashi, Kojirou,...
-							</DiscordEmbedDescription>
-							<DiscordEmbedFooter slot="footer">1/10</DiscordEmbedFooter>
-						</DiscordEmbed>
-						<DiscordAttachments slot="components">
-							<DiscordActionRow>
-								<DiscordButton type="primary" emoji="/twemojis/fast_reverse.svg" emojiName="⏪" />
-								<DiscordButton type="primary" emoji="/twemojis/left_arrow.svg" emojiName="◀️" />
-								<DiscordButton type="primary" emoji="/twemojis/right_arrow.svg" emojiName="▶️" />
-								<DiscordButton type="primary" emoji="/twemojis/fast_forward.svg" emojiName="⏩" />
-								<DiscordButton type="destructive" emoji="/twemojis/stop_button.svg" emojiName="⏹" />
-							</DiscordActionRow>
-						</DiscordAttachments>
 					</DiscordMessage>
 				</DiscordMessages>
 			</Paper>
