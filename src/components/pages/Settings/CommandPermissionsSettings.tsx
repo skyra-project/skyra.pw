@@ -32,7 +32,8 @@ const getErrorText = (status: number | undefined) => {
 };
 
 const FailedStatusTexts: Record<Exclude<CommandPermissionsResult['status'], 'applied'>, string> = {
-	outdated: 'Somebody changed these in Discord while you were here, so they were left alone. Check them below and apply again:',
+	outdated:
+		'Somebody changed these in Discord, or your permissions in Skyra, while you were here, so they were left alone. Check them below and apply again:',
 	full: 'These would have more than 100 permissions in Discord, which is the most it allows:',
 	rejected: "Discord didn't let you change these. This can happen when a role is above yours:",
 	failed: 'Discord stopped answering, so these may not have changed. Check them below and apply again:'
@@ -108,15 +109,22 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 
 	/** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
 	const needsDecision = (proposal: CommandPermissionProposal): boolean =>
-		proposal.permission === null || proposal.conflict !== null || (proposal.permission && getDenied(proposal).length > 0);
+		proposal.permission === null ||
+		proposal.replaces !== null ||
+		proposal.conflict !== null ||
+		(proposal.permission && getDenied(proposal).length > 0);
 
 	/** Gets what to explain about a proposal, or about a group of them that only differ in their command. */
 	const getReasons = (proposal: CommandPermissionProposal, entries = [proposal]) => {
-		const { allowed, conflict, current, permission, subcommands } = proposal;
+		const { allowed, conflict, current, permission, replaces, subcommands } = proposal;
 		const denied = getDenied(proposal);
 		const target = getTargetName(proposal);
 		const wanted = permission ? 'allows' : 'denies';
 		const reasons: string[] = [];
+
+		if (replaces) {
+			reasons.push(`Skyra ${wanted} ${replaces} but says nothing about this command, which takes its place now that mutes are timeouts.`);
+		}
 
 		if (subcommands) {
 			const list = (value: boolean | null) =>
@@ -237,8 +245,8 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	// The same reason can apply to most commands, such as when a role can't use any of them, so it's asked once:
 	const conflicts = new Map<string, CommandPermissionProposal[]>();
 	for (const proposal of decisions) {
-		const { id, current, permission, conflict, subcommands, allowed } = proposal;
-		const key = JSON.stringify([id, current, permission, conflict, subcommands, allowed, getDenied(proposal)]);
+		const { id, current, permission, replaces, conflict, subcommands, allowed } = proposal;
+		const key = JSON.stringify([id, current, permission, replaces, conflict, subcommands, allowed, getDenied(proposal)]);
 		conflicts.set(key, [...(conflicts.get(key) ?? []), proposal]);
 	}
 

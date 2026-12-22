@@ -90,6 +90,8 @@ export interface CommandPermissionProposal extends Omit<CommandPermissionChange,
 	current: boolean | null;
 	permission: boolean | null;
 	subcommands: { name: string; permission: boolean | null }[] | null;
+	/** The command the settings are for, if they are about the one this command replaces. */
+	replaces: string | null;
 	conflict: 'command' | 'application' | null;
 	/** The roles and users that would be let in if this was allowed. */
 	denied: string[];
