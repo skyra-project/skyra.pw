@@ -35,7 +35,7 @@
 		(edited?.value === value ? edited?.unit : undefined) ?? Units.findLast((unit) => value && value % unit.value === 0)?.value ?? 1000
 	);
 	const amount = $derived(value === null ? null : value / unit);
-	// Old settings can lack it, which must not prevent saving the others:
+	// Old settings can lack it or be over the maximum, which must not prevent saving the others:
 	const problem = $derived(needed && changed && !isTimeoutDuration(value) ? TimeoutDurationError : '');
 
 	function set(value: number | null, unit: number) {
@@ -51,7 +51,7 @@
 			type="number"
 			class={['input join-item w-full', problem && 'input-error']}
 			min="0"
-			max={Math.floor(max / unit)}
+			max={changed ? Math.floor(max / unit) : undefined}
 			step="any"
 			required={none === undefined}
 			placeholder={needed ? 'Choose a duration' : none}

@@ -47,7 +47,10 @@ export function getUserGuilds(token: string): Promise<UserGuild[]> {
 
 	const guilds = fetchUserGuilds(token);
 	cache.set(token, { guilds, expiresAt: now + GuildsLifetime });
-	guilds.catch(() => cache.delete(token));
+	// A rejected token stays rejected, so there is no need to ask again:
+	guilds.catch((error) => {
+		if (!(error instanceof DiscordError) || error.status !== 401) cache.delete(token);
+	});
 	return guilds;
 }
 

@@ -1,6 +1,6 @@
 import { applyListEdit, type ListEdit } from '#lib/dashboard/lists.ts';
 import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
-import { isListField, isValidListEdit, isValidValue, MaxListLength, TimeoutDurationError } from '#lib/dashboard/values.ts';
+import { FullListError, isListField, isValidListEdit, isValidValue, MaxListLength, TimeoutDurationError } from '#lib/dashboard/values.ts';
 import { getSettings, SettingsError, updateSettings } from '#lib/server/api.ts';
 import { getUser } from '#lib/server/dashboard.ts';
 import { pickSettings } from '#lib/server/settings.ts';
@@ -64,9 +64,9 @@ async function applyListEdits(userId: string, guildId: string, fields: readonly 
 		const field = lists.get(change[0]);
 		if (!field) continue;
 
-		const list = applyListEdit((settings[field.key] ?? []) as string[], change[1] as ListEdit);
-		const max = (field.type === 'texts' && field.max) || MaxListLength;
-		if (list.length > max) throw new SettingsError([`${field.key}: This list can have ${max} entries at most, and it would have ${list.length}`]);
+		const saved = new Set((settings[field.key] ?? []) as string[]);
+		const list = applyListEdit([...saved], change[1] as ListEdit);
+		if (list.length > Math.max(MaxListLength, saved.size)) throw new SettingsError([`${field.key}: ${FullListError}`]);
 		change[1] = list;
 	}
 }

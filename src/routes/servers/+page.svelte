@@ -44,8 +44,13 @@
 	{/each}
 </ul>
 
-{#if data.guilds.length === 0}
+{#if data.isIncomplete}
+	<p class="mt-6 alert w-full max-w-2xl alert-warning" role="status">
+		Skyra could not check all of your servers, so some can be missing. Please try again in a few minutes.
+	</p>
+{:else if data.guilds.length === 0}
 	<p class="text-center">There are no servers you can manage. You need the Manage Server permission, or one of Skyra's administrator roles.</p>
-{:else if guilds.length === 0}
+{/if}
+{#if data.guilds.length > 0 && guilds.length === 0}
 	<p class="text-center" role="status">There are no servers that match your search.</p>
 {/if}

@@ -88,6 +88,8 @@ const markdown = new Marked({
 	renderer: { html: ({ text }) => escapeHtml(text), image: ({ text }) => escapeHtml(text) }
 });
 
+const PublicApi = 'https://api.skyra.pw';
+
 const CacheDuration = 10 * 60 * 1000;
 /** How long to wait before asking the API again when it fails. */
 const RetryDelay = 30 * 1000;
@@ -125,7 +127,7 @@ function refreshCommands() {
 }
 
 async function fetchCommands(): Promise<CommandCategory[]> {
-	const response = await fetch(new URL('/commands', SKYRA_API_URL), { signal: AbortSignal.timeout(5000) });
+	const response = await fetch(new URL('/commands', SKYRA_API_URL ?? PublicApi), { signal: AbortSignal.timeout(5000) });
 	if (!response.ok) throw new Error(`Skyra's API replied to /commands with ${response.status}`);
 
 	const categories = new Map<string, Command[]>();

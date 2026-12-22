@@ -24,7 +24,7 @@ export type Field = BaseField &
 		  }
 		| { type: 'choice'; choices: readonly (readonly [value: number, label: string])[] }
 		| { type: 'flags'; flags: readonly (readonly [bit: number, label: string])[] }
-		| { type: 'texts'; kind: TextKind; placeholder: string; /** The most entries it can have. */ max?: number }
+		| { type: 'texts'; kind: TextKind; placeholder: string }
 	);
 
 export type TextKind = 'word' | 'website' | 'invite' | 'server';
@@ -395,8 +395,7 @@ export const pages: readonly Page[] = [
 				kind: 'word',
 				label: 'Words',
 				description: 'Start or end a word with * to also find it inside longer ones.',
-				placeholder: 'Add a word',
-				max: 500
+				placeholder: 'Add a word'
 			}
 		]
 	}),
@@ -413,8 +412,7 @@ export const pages: readonly Page[] = [
 				kind: 'website',
 				label: 'Allowed websites',
 				description: 'Use *.example.com to allow all of its subdomains. Discord is always allowed.',
-				placeholder: 'example.com',
-				max: 500
+				placeholder: 'example.com'
 			}
 		]
 	}),

@@ -15,8 +15,8 @@ function parseOrigin(name: string, value: string) {
 
 export const variables = defineEnvVars({
 	SKYRA_API_URL: {
-		description: "The base URL of Skyra's API",
-		schema: (value) => parseOrigin('SKYRA_API_URL', value || 'https://api.skyra.pw')
+		description: "The base URL of Skyra's API. Without it, the commands come from the public one, and there is no dashboard",
+		schema: (value) => (value ? parseOrigin('SKYRA_API_URL', value) : undefined)
 	},
 	SKYRA_API_SECRET: {
 		description: "The secret Skyra's API identifies this website with. Without it, there is no dashboard",

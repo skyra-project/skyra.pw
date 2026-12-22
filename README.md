@@ -46,7 +46,9 @@ image works for both, configured with these variables:
 
 The Discord application needs `<ORIGIN>/oauth/skyra/callback` among its OAuth2
 redirects. `SKYRA_API_SECRET` and `SESSION_SECRET` need at least 32 characters.
-Search engines are told to leave out every `ORIGIN` but the default one.
+The dashboard needs `SKYRA_API_URL` to be set too, so that the secret only goes
+to an address you chose. Search engines are told to leave out every `ORIGIN` but
+the default one.
 
 ## Links
 

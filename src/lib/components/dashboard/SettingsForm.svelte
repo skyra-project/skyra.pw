@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
-	import { getListEdit } from '#lib/dashboard/lists.ts';
+	import { applyListEdit, getListEdit, type ListEdit } from '#lib/dashboard/lists.ts';
 	import { HardAction, type Field, type Page } from '#lib/dashboard/pages.ts';
 	import type { Guild, Language, Settings } from '#lib/dashboard/types.ts';
 	import { findMissingDuration, needsDuration } from '#lib/dashboard/values.ts';
@@ -18,15 +18,15 @@
 
 	const { page, guild, languages, settings, onsave }: Props = $props();
 
-	let changes = $state.raw<Settings>({});
+	/** What was changed, where lists only have what was added and removed. */
+	let edits = $state.raw<Settings>({});
 	let errors = $state.raw<string[]>([]);
 	let loggedOut = $state(false);
-	let status = $state<'idle' | 'saving' | 'saved'>('idle');
+	/** It is `unsure` when nobody knows whether Skyra saved the changes, so comparing with the saved settings would be wrong. */
+	let status = $state<'idle' | 'saving' | 'saved' | 'unsure'>('idle');
 
-	/** The changes as they are sent, where lists only have what was added and removed. */
-	const edits = $derived(
-		Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, Array.isArray(value) ? getListEdit(getSavedList(key), value) : value]))
-	);
+	/** The edits that are not saved, since loading the settings again can show that some already are. */
+	const changes = $derived(Object.fromEntries(Object.entries(edits).filter(([key]) => !isSaved(key, getValue(key)))));
 	const isDirty = $derived(Object.keys(changes).length > 0);
 	/** The saved mute or timeout without a duration, unless it was changed. */
 	const endless = $derived.by(() => {
@@ -38,15 +38,17 @@
 		return (settings[key] ?? []) as string[];
 	}
 
+	function getValue(key: string) {
+		if (!(key in edits)) return settings[key];
+		const edit = edits[key];
+		return typeof edit === 'object' && edit !== null ? applyListEdit(getSavedList(key), edit as ListEdit) : edit;
+	}
+
 	/** Whether a value is the saved one. The order of a list does not matter. */
 	function isSaved(key: string, value: unknown) {
 		if (!Array.isArray(value)) return value === settings[key];
 		const { add, remove } = getListEdit(getSavedList(key), value);
 		return add.length === 0 && remove.length === 0;
-	}
-
-	function getValue(key: string) {
-		return key in changes ? changes[key] : settings[key];
 	}
 
 	function isChanged(field: Field) {
@@ -58,13 +60,12 @@
 	}
 
 	function setValue(key: string, value: unknown) {
-		const { [key]: _, ...rest } = changes;
-		changes = isSaved(key, value) ? rest : { ...rest, [key]: value };
+		edits = { ...changes, [key]: Array.isArray(value) ? getListEdit(getSavedList(key), value) : value };
 		status = 'idle';
 	}
 
 	function discard() {
-		changes = {};
+		edits = {};
 		errors = [];
 		loggedOut = false;
 	}
@@ -79,19 +80,43 @@
 			loggedOut = result.type === 'failure' && result.data?.loggedOut === true;
 			if (result.type === 'success') {
 				onsave(guildId, result.data!.settings as Settings);
-				changes = {};
+				edits = {};
 				status = 'saved';
 			} else if (result.type === 'failure') {
 				errors = (result.data?.errors as string[] | undefined) ?? [];
 			} else if (result.type === 'error') {
 				// Showing the error page would lose the changes:
 				errors = [result.error?.message ?? 'Something went wrong, please try again'];
+				// Skyra refused these, but with others it could have saved the changes before something failed:
+				const isRefused = result.status !== undefined && result.status >= 400 && result.status < 500;
+				if (!isRefused) await checkSaved(guildId);
 			} else {
-				changes = {};
+				edits = {};
 				await applyAction(result);
 			}
 		};
 	};
+
+	/** Loads the settings again to find out whether the changes were saved. */
+	async function checkSaved(guildId: string) {
+		status = 'saving';
+		try {
+			const response = await fetch(`/servers/${guildId}/settings.json`, { signal: AbortSignal.timeout(15_000) });
+			if (!response.ok) throw new Error(`The settings failed to load with ${response.status}`);
+			onsave(guildId, await response.json());
+		} catch {
+			status = 'unsure';
+			return;
+		}
+
+		edits = changes;
+		if (isDirty) {
+			status = 'idle';
+		} else {
+			errors = [];
+			status = 'saved';
+		}
+	}
 
 	beforeNavigate((navigation) => {
 		if (!isDirty) return;
@@ -114,9 +139,9 @@
 
 <!-- Going back changes the address before the page, so without an action, this could save to the server that is still loading: -->
 <form method="POST" action="/servers/{guild.id}/{page.id}" {@attach fromAction(enhance, () => save)}>
-	<input type="hidden" name="changes" value={JSON.stringify(edits)} />
+	<input type="hidden" name="changes" value={JSON.stringify(changes)} />
 
-	<fieldset disabled={status === 'saving'}>
+	<fieldset disabled={status === 'saving' || status === 'unsure'}>
 		{#each page.sections as section (section.title)}
 			<section class="mt-8 rounded-box bg-base-200 p-4 sm:p-6" aria-labelledby="section-{section.title}">
 				<h2 id="section-{section.title}" class="text-xl font-semibold">{section.title}</h2>
@@ -153,7 +178,12 @@
 				{#each errors as error, index (index)}<li>{error}</li>{/each}
 			</ul>
 		{/if}
-		{#if isDirty}
+		{#if status === 'unsure'}
+			<div class="flex flex-wrap items-center justify-end gap-2 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg">
+				<span class="grow font-medium">We could not find out if your changes were saved.</span>
+				<button type="button" class="btn btn-primary" onclick={() => checkSaved(guild.id)}>Check again</button>
+			</div>
+		{:else if isDirty}
 			<div class="flex flex-wrap items-center justify-end gap-2 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg">
 				<span class="grow font-medium">You have changes that are not saved.</span>
 				<button type="button" class="btn btn-ghost" disabled={status === 'saving'} onclick={discard}>Discard</button>

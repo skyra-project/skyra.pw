@@ -2,8 +2,11 @@ import type { Guild, Settings } from '#lib/dashboard/types.ts';
 import { error } from '@sveltejs/kit';
 import { SKYRA_API_SECRET, SKYRA_API_URL } from '$app/env/private';
 
-/** Whether the website can use the internal routes of Skyra's API, which the dashboard needs. */
-export const hasDashboard = SKYRA_API_SECRET !== undefined;
+/**
+ * Whether the website can use the internal routes of Skyra's API, which the dashboard needs. The address has to be set too, so the
+ * secret is never sent to the public API by default.
+ */
+export const hasDashboard = SKYRA_API_SECRET !== undefined && SKYRA_API_URL !== undefined;
 
 const UnavailableError = 'Skyra is not available right now, please try again in a few minutes';
 
@@ -14,9 +17,9 @@ export class SettingsError extends Error {
 	}
 }
 
-/** Gets which of these servers have Skyra, and whether the user can change its settings in each. */
+/** Gets which of these servers have Skyra, and whether the user can change its settings in each, or `null` if Skyra could not tell. */
 export function getAccess(userId: string, guildIds: readonly string[]) {
-	return request<{ id: string; canManage: boolean }[]>(userId, 'POST', '/guilds/access', { guildIds });
+	return request<{ id: string; canManage: boolean | null }[]>(userId, 'POST', '/guilds/access', { guildIds });
 }
 
 export function getGuild(userId: string, guildId: string) {
@@ -68,6 +71,7 @@ async function request<T>(userId: string, method: string, path: string, body?: u
 		const reasons: unknown = await response.json().catch(() => null);
 		throw new SettingsError(Array.isArray(reasons) ? reasons.map(String) : ['Skyra rejected these settings']);
 	}
+	if (response.status === 413) throw new SettingsError(['These changes are too long to save at once, please make fewer and save them first']);
 	if (response.status === 403) error(403, "You can't change Skyra's settings in this server");
 	if (response.status === 404) error(404, 'Skyra is not in this server');
 	if (response.status === 429) error(429, 'You are going too fast, please wait a few seconds');

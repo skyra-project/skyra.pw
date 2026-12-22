@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Emoji } from '#lib/dashboard/types.ts';
-	import { getPendingError, makeCustomEmoji, parseEmoji } from '#lib/dashboard/values.ts';
+	import { FullListError, getPendingError, makeCustomEmoji, MaxListLength, parseEmoji } from '#lib/dashboard/values.ts';
 	import Chips from './Chips.svelte';
 	import EntitySelect from './EntitySelect.svelte';
 
@@ -37,11 +37,11 @@
 		if (!text.trim()) return;
 
 		const value = parseEmoji(text);
-		if (value) {
+		if (!value) error = 'This is not an emoji';
+		else if (values.length >= MaxListLength && !values.includes(value)) error = FullListError;
+		else {
 			add(value);
 			text = '';
-		} else {
-			error = 'This is not an emoji';
 		}
 	}
 

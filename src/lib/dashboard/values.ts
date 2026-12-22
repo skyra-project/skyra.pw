@@ -3,7 +3,8 @@ import { getFields, HardAction, TimeoutDuration, type Field, type Page, type Tex
 import type { Settings } from './types.ts';
 
 const SnowflakePattern = /^\d{17,20}$/;
-export const MaxListLength = 1000;
+/** The most entries a list can have. Longer ones from before this limit can only get shorter. */
+export const MaxListLength = 500;
 
 /** Checks that a value has the shape its field takes. Skyra's API checks the rest, such as whether a role exists. */
 export function isValidValue(field: Field, value: unknown): boolean {
@@ -19,9 +20,8 @@ export function isValidValue(field: Field, value: unknown): boolean {
 		case 'roles':
 			return isList(value, isSnowflake);
 		case 'emojis':
-			return isList(value, isText);
 		case 'texts':
-			return isList(value, isText, field.max);
+			return isList(value, isText);
 		case 'number':
 			return isInteger(value, field.min, field.max);
 		case 'duration':
@@ -103,6 +103,8 @@ export const TextErrors: Record<TextKind, string> = {
 	invite: 'This is not an invite',
 	server: "A server's ID is a number with at least 17 digits"
 };
+
+export const FullListError = `This list can have ${MaxListLength} entries at most, remove some to add others`;
 
 /** What stops the settings from saving while an entry was written but not added, since it would be lost. */
 export function getPendingError(text: string) {

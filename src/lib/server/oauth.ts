@@ -81,8 +81,21 @@ export async function fetchSession(login: Login, origin: string, code: string): 
 	return { user, token: login.hasDashboard ? token : null };
 }
 
-/** Makes Discord reject the token, so the session stops working even if somebody copied it. */
-export async function revokeToken(login: Login, token: string) {
+/** How long to wait before each new attempt to revoke a token. */
+const RevokeDelays = [5000, 60_000, 600_000];
+
+/** Makes Discord reject the token, so the session stops working even if somebody copied it. If Discord fails, it tries again later. */
+export async function revokeToken(login: Login, token: string, attempt = 0) {
+	try {
+		await requestRevoke(login, token);
+	} catch (error) {
+		const delay = RevokeDelays[attempt];
+		console.error(`Failed to revoke a token, ${delay ? `trying again in ${delay / 1000} seconds` : 'so it works until it expires'}:`, error);
+		if (delay) setTimeout(() => void revokeToken(login, token, attempt + 1), delay).unref();
+	}
+}
+
+async function requestRevoke(login: Login, token: string) {
 	await fetchDiscord('/oauth2/token/revoke', {
 		method: 'POST',
 		body: new URLSearchParams({ token, token_type_hint: 'access_token', client_id: login.clientId, client_secret: login.clientSecret })

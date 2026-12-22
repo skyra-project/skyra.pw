@@ -45,7 +45,8 @@
 	{#if !isKnown}
 		<option {value}>{getOtherLabel(value!)}</option>
 	{/if}
-	{#each groups as group (group.label)}
+	<!-- Categories can share a name: -->
+	{#each groups as group, index (index)}
 		{#if group.label === undefined}
 			{#each group.options as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
 		{:else}

@@ -11,7 +11,7 @@ export const POST: RequestHandler = async ({ params, cookies }) => {
 
 	if (token) {
 		forgetGuilds(token);
-		await revokeToken(login, token).catch((error) => console.error('Failed to revoke a token:', error));
+		await revokeToken(login, token);
 	}
 
 	redirect(303, login.app.path);

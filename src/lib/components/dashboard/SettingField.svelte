@@ -90,16 +90,7 @@
 		{:else if field.type === 'emojis'}
 			<EmojiList id={field.key} emojis={guild.emojis} values={list} {onchange} {describedby} />
 		{:else if field.type === 'texts'}
-			<TextList
-				id={field.key}
-				kind={field.kind}
-				values={list}
-				max={field.max}
-				{changed}
-				placeholder={field.placeholder}
-				{onchange}
-				{describedby}
-			/>
+			<TextList id={field.key} kind={field.kind} values={list} placeholder={field.placeholder} {onchange} {describedby} />
 		{:else if field.type === 'duration'}
 			<DurationInput
 				id={field.key}
@@ -131,7 +122,15 @@
 				{#each field.choices as [choice, label] (choice)}<option value={choice}>{label}</option>{/each}
 			</select>
 		{:else if field.type === 'language'}
-			<select id={field.key} class="select w-full" aria-describedby={describedby} bind:value={() => value, (next) => onchange(next)}>
+			<!-- With `bind:value`, this would be blank after the saved language left the list: -->
+			<select
+				id={field.key}
+				class="select w-full"
+				aria-describedby={describedby}
+				{value}
+				onchange={(event) => onchange(event.currentTarget.value)}
+			>
+				{#if !languages.some((language) => language.code === value)}<option {value}>{value} (not available)</option>{/if}
 				{#each languages as language (language.code)}<option value={language.code}>{language.name}</option>{/each}
 			</select>
 		{/if}
