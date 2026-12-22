@@ -8,7 +8,14 @@ export const GET: RequestHandler = ({ params, url, cookies }) => {
 
 	// Only the browser that started the login can finish it:
 	const state = randomBytes(24).toString('base64url');
-	cookies.set(login.stateCookie.name, state, { path: login.stateCookie.path, maxAge: 600, httpOnly: true, sameSite: 'lax' });
+	const value = `${state}:${getReturnPath(url)}`;
+	cookies.set(login.stateCookie.name, value, { path: login.stateCookie.path, maxAge: 600, httpOnly: true, sameSite: 'lax' });
 
 	redirect(302, getAuthorizeUrl(login, url.origin, state), { external: true });
 };
+
+/** Gets the page to go back to after the login, which can only be one of this website. */
+function getReturnPath(url: URL): string {
+	const to = URL.parse(url.searchParams.get('to') ?? '/', url.origin);
+	return to?.origin === url.origin && !/^\/(\/|oauth\/)/.test(to.pathname) ? to.pathname : '/';
+}

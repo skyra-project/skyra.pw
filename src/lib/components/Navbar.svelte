@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { apps, type App } from '#lib/apps.ts';
 	import { getAvatarUrl, type User } from '#lib/user.ts';
 	import SkyraLogo from './SkyraLogo.svelte';
@@ -108,7 +109,7 @@
 				</ul>
 			</details>
 		{:else if user === null}
-			<a href="/oauth/{app.id}/login" rel="external" class="btn btn-ghost">
+			<a href="/oauth/{app.id}/login?to={encodeURIComponent(page.url.pathname)}" rel="external" class="btn btn-ghost">
 				<span class="icon-[ph--sign-in-duotone] size-5"></span> Log in
 			</a>
 		{/if}

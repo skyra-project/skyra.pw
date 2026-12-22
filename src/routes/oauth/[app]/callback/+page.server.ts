@@ -8,13 +8,13 @@ export const load: PageServerLoad = async ({ params, url, cookies }) => {
 	const login = getLogin(params.app);
 
 	const { name, path } = login.stateCookie;
-	const state = cookies.get(name);
+	const [state, returnPath = login.app.path] = cookies.get(name)?.split(':') ?? [];
 	cookies.delete(name, { path });
 	if (!state || state !== url.searchParams.get('state')) error(400, 'This login expired, please try again');
 
 	// There is no code when the person cancels:
 	const code = url.searchParams.get('code');
-	if (!code) redirect(302, login.app.path);
+	if (!code) redirect(302, returnPath);
 
 	let user: User;
 	try {
@@ -25,5 +25,5 @@ export const load: PageServerLoad = async ({ params, url, cookies }) => {
 	}
 
 	setSessionUser(cookies, login.app.id, user);
-	redirect(302, login.app.path);
+	redirect(302, returnPath);
 };
