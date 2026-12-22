@@ -76,7 +76,7 @@ const Command: FC<CommandProps> = ({ command }) => {
 									color: 'text.secondary'
 								}}
 							>
-								<ExtendedHelpBody body={command.description} />
+								<ExtendedHelpBody body={command.slashDescription ?? command.description} />
 							</Typography>
 						</Grid>
 					</Grid>
