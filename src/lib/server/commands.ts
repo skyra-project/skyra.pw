@@ -18,6 +18,7 @@ export interface CommandCategory {
 /** The parts of the API's commands that this page uses. */
 interface ApiCommand {
 	category: string;
+	/** Describes the message command, like `extendedHelp`. */
 	description: string;
 	extendedHelp?: {
 		extendedHelp?: string | string[];
@@ -28,6 +29,10 @@ interface ApiCommand {
 	name: string;
 	/** The slash command's name, or `null` if there is none. Older versions of the API don't send it. */
 	slashName?: string | null;
+	/** Older versions of the API don't send it. */
+	slashDescription?: string | null;
+	/** The texts for the slash command. Older versions of the API don't send it. */
+	slashHelp?: { extendedHelp?: string | string[]; reminder?: string | string[] };
 	/** Discord's default permissions for the slash command, or `null` if everyone can use it. Older versions of the API don't send it. */
 	slashPermissions?: string | null;
 	/** Older versions of the API don't send it. */
@@ -126,8 +131,9 @@ async function fetchCommands(): Promise<CommandCategory[]> {
 
 function transformCommand(command: ApiCommand): Command {
 	const { extendedHelp: help, slashName, slashOptions } = command;
+	const { extendedHelp: about, reminder } = command.slashHelp ?? help ?? {};
 	const details: Command['details'] = [];
-	if (help?.extendedHelp) details.push({ title: 'About', html: renderMarkdown(join(help.extendedHelp)) });
+	if (about) details.push({ title: 'About', html: renderMarkdown(join(about)) });
 	if (slashName && slashOptions) {
 		details.push(...renderSlashOptions(`/${slashName}`, slashOptions));
 	} else {
@@ -135,11 +141,11 @@ function transformCommand(command: ApiCommand): Command {
 		if (help?.explainedUsage?.length) details.push({ title: 'Options', html: renderMarkdown(renderList(help.explainedUsage)) });
 		if (help?.possibleFormats?.length) details.push({ title: 'Formats', html: renderMarkdown(renderList(help.possibleFormats)) });
 	}
-	if (help?.reminder) details.push({ title: 'Keep in mind', html: renderMarkdown(join(help.reminder)) });
+	if (reminder) details.push({ title: 'Keep in mind', html: renderMarkdown(join(reminder)) });
 
 	return {
 		name: slashName ? `/${slashName}` : command.name,
-		description: command.description,
+		description: command.slashDescription ?? command.description,
 		access: getAccess(command),
 		details
 	};
