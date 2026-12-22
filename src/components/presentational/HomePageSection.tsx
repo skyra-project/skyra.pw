@@ -35,18 +35,17 @@ const HomePageSection: FC<HomePageSectionProps> = ({ feature, isOdd }) => {
 	);
 
 	return (
-		<Grid container spacing={6} alignContent="space-between" justifyContent="space-between" alignItems="center">
-			{isOdd ? (
-				<>
-					{FeatureGridItem}
-					<HomePageFeaturePreview previewContent={feature.previewContent} />
-				</>
-			) : (
-				<>
-					<HomePageFeaturePreview previewContent={feature.previewContent} />
-					{FeatureGridItem}
-				</>
-			)}
+		<Grid
+			container
+			// On small screens, every preview goes below its text:
+			direction={{ xs: 'row', md: isOdd ? 'row' : 'row-reverse' }}
+			spacing={6}
+			alignContent="space-between"
+			justifyContent="space-between"
+			alignItems="center"
+		>
+			{FeatureGridItem}
+			<HomePageFeaturePreview previewContent={feature.previewContent} />
 		</Grid>
 	);
 };
