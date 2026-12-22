@@ -5,14 +5,14 @@
 <Seo title="Privacy Policy" description="Skyra Project's Privacy Policy" />
 
 <article class="prose max-w-none py-10">
-	<h1>Skyra Privacy Policy</h1>
+	<h1 id="skyra-privacy-policy">Skyra Privacy Policy</h1>
 	<p>Last updated and effective: October 4, 2020</p>
 	<hr />
 	<p><span class="font-bold">Owner and data controller</span>: Skyra Project</p>
 	<p><span class="font-bold">Owner contact email</span>: <a href="mailto:contact@skyra.pw">contact@skyra.pw</a></p>
 	<hr />
 
-	<h2 class="uppercase">Welcome to Skyra Project</h2>
+	<h2 id="welcome-to-skyra-project" class="uppercase">Welcome to Skyra Project</h2>
 	<p>
 		Skyra Project provides a chat bot for the <a href="https://discord.com/privacy">Discord</a> chat platform, (the "Bot"), a website that serves
 		as a dashboard (the "Site") and various related services (collectively, the "Service(s)"). The Service is operated by Skyra Project (the
@@ -21,7 +21,7 @@
 		"data controller" of <a href="https://discord.com/privacy">Discord</a> user data collected through the Services.
 	</p>
 
-	<h2 class="uppercase">Information we collect</h2>
+	<h2 id="information-we-collect" class="uppercase">Information we collect</h2>
 	<p>When you interact with us through the Services, we may collect information from you, as further described below:</p>
 	<p>
 		<span class="font-bold">Information You Provide</span>: We collect information from you when you voluntarily provide such information, such as
@@ -29,7 +29,7 @@
 		content you send via the chat feature when interacting with the Bot.
 	</p>
 
-	<h2 class="uppercase">Other information</h2>
+	<h2 id="other-information" class="uppercase">Other information</h2>
 	<ul>
 		<li>
 			<span class="font-bold">Data We Collect Automatically</span>: When you interact with us through the Services, we receive and store certain
@@ -51,14 +51,14 @@
 		</li>
 	</ul>
 
-	<h2 class="uppercase">Where information is processed</h2>
+	<h2 id="where-information-is-processed" class="uppercase">Where information is processed</h2>
 	<p>
 		The Company is based in Spain and the Services are hosted from Germany (by netcup GmbH). No matter where you are located you consent to
 		processing and transferring of your information in and to Germany, Spain, and other countries. The laws of Germany, Spain, and other countries
 		governing data collection and use may not be as comprehensive or protective as the laws of the country where you live.
 	</p>
 
-	<h2 class="uppercase">Our use of your information</h2>
+	<h2 id="our-use-of-your-information" class="uppercase">Our use of your information</h2>
 	<p>
 		We use the information you provide in a manner that is consistent with this Privacy Policy. If you provide information for a certain reason,
 		we may use the information in connection with the reason for which it was provided. For instance, if you contact us by email, we will use the
@@ -72,7 +72,7 @@
 		contact us as indicated below.
 	</p>
 
-	<h2 class="uppercase">Our legal bases for handling of your personal data</h2>
+	<h2 id="our-legal-bases-for-handling-of-your-personal-data" class="uppercase">Our legal bases for handling of your personal data</h2>
 	<p>
 		The laws in some jurisdictions require companies to tell you about the legal ground they rely on to use or disclose your personal data. To the
 		extent those laws apply, our legal grounds are as follows:
@@ -95,7 +95,7 @@
 		provision of Personal Data is a statutory or contractual requirement, or a requirement necessary to enter into a contract.
 	</p>
 
-	<h2 class="uppercase">Our disclosure of your information</h2>
+	<h2 id="our-disclosure-of-your-information" class="uppercase">Our disclosure of your information</h2>
 	<p>
 		The Company is not in the business of selling your information. We consider this information to be a vital part of our relationship with you.
 		There are, however, certain circumstances in which we may share your information with certain third parties, as set forth below:
@@ -115,14 +115,14 @@
 		</li>
 	</ul>
 
-	<h2 class="uppercase">Unsolicited information</h2>
+	<h2 id="unsolicited-information" class="uppercase">Unsolicited information</h2>
 	<p>
 		You may provide us with ideas for new products or modifications to existing products, and other unsolicited submissions (collectively,
 		“Unsolicited Information”). All Unsolicited Information shall be deemed to be non-confidential and we shall be free to reproduce, use,
 		disclose, and distribute such Unsolicited Information to others without limitation or attribution.
 	</p>
 
-	<h2 class="uppercase">Children</h2>
+	<h2 id="children" class="uppercase">Children</h2>
 	<p>
 		Our Services are for users age 13 and over and we do not knowingly collect personal information from children under the age of 13. If you are
 		a parent or guardian of a child under the age of 13 and believe he or she has disclosed personal information to us please contact us at <a
@@ -136,7 +136,7 @@
 		information from our records.
 	</p>
 
-	<h2 class="uppercase">Links to other web sites</h2>
+	<h2 id="links-to-other-web-sites" class="uppercase">Links to other web sites</h2>
 	<p>
 		This Privacy Policy applies only to the Services. The Services may contain links to other web sites not operated or controlled by us (the
 		“Third Party Sites”). The policies and procedures we described here do not apply to the Third Party Sites. The links from the Services do not
@@ -144,14 +144,14 @@
 		policies.
 	</p>
 
-	<h2 class="uppercase">Data retention</h2>
+	<h2 id="data-retention" class="uppercase">Data retention</h2>
 	<p>
 		We generally retain personal data for so long as it may be relevant to the purposes identified herein. To dispose of personal data, we may
 		anonymize it, delete it or take other appropriate steps. Data may persist in copies made for backup for additional time. Any backups created
 		are always deleted 7 days (168 hours) after their creation.
 	</p>
 
-	<h2 class="uppercase">Security</h2>
+	<h2 id="security" class="uppercase">Security</h2>
 	<p>
 		We take reasonable steps to protect the information provided via the Services from loss, misuse, and unauthorized access, disclosure,
 		alteration, or destruction. However, no Internet or email transmission is ever fully secure or error free. In particular, email sent to or
@@ -159,7 +159,7 @@
 		keep this in mind when disclosing any information via the Internet.
 	</p>
 
-	<h2 class="uppercase">Your data rights and choices</h2>
+	<h2 id="your-data-rights-and-choices" class="uppercase">Your data rights and choices</h2>
 	<p>
 		We believe that users should be treated equally no matter where they are, and so we are making the following options to control your data
 		available to all users, regardless of their location.
@@ -189,14 +189,14 @@
 		to your request.
 	</p>
 
-	<h2 class="uppercase">Who is Skyra Project's EEA representative?</h2>
+	<h2 id="who-is-skyra-project's-eea-representative?" class="uppercase">Who is Skyra Project's EEA representative?</h2>
 	<p>
 		As the Company is currently exclusively based within the EEA and the Company is of such a small size that we do not have the funds to for a
 		registered EEA representative the Company will handle any data protection matters, pursuant to Article 27 of the General Data Protection
 		Regulation (the "GDPR") of the European Economic Area (the "EEA") themselves. You can contact the Company through aforementioned means.
 	</p>
 
-	<h2 class="uppercase">Your California Privacy Rights</h2>
+	<h2 id="your-california-privacy-rights" class="uppercase">Your California Privacy Rights</h2>
 	<p>
 		Consumers residing in California are afforded certain additional rights with respect to their personal information under the California
 		Consumer Privacy Act or (“CCPA”) and the “Shine the Light” Law. If you are a California resident, this section applies to you.
@@ -228,7 +228,7 @@
 	<p>Requests Received: We received the following number of data requests between November 24, 2016 and July 20, 2020:</p>
 	<p class="italic">No requests to date</p>
 
-	<h2 class="uppercase">Changes to this Privacy Policy</h2>
+	<h2 id="changes-to-this-privacy-policy" class="uppercase">Changes to this Privacy Policy</h2>
 	<p>
 		We reserve the right to update or modify this Privacy Policy at any time and from time to time without prior notice. Please review this policy
 		periodically, and especially before you provide any information. This Privacy Policy was last updated on the date indicated above. Your
@@ -236,7 +236,7 @@
 		revised Privacy Policy.
 	</p>
 
-	<h2 class="uppercase">Contacting us</h2>
+	<h2 id="contacting-us" class="uppercase">Contacting us</h2>
 	<p>
 		Please also feel free to contact us if you have any questions about this Privacy Policy or the information practices of the Services. You may
 		contact us as follows: <a href="mailto:contact@skyra.pw">contact@skyra.pw</a>.

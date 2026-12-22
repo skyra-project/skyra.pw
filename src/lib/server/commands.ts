@@ -75,7 +75,8 @@ const PermissionNames: Record<number, string> = {
 	40: 'Timeout Members'
 };
 
-// The texts come from translators, so HTML is escaped, links can only lead to websites, and images are left out:
+// The texts come from translators, so links can only lead to websites, and images are left out. HTML is read as text, since
+// only escaping the tags is not enough: after some of them, such as `<kbd>`, Marked does not escape what follows.
 const markdown = new Marked({
 	async: false,
 	breaks: true,
@@ -83,10 +84,13 @@ const markdown = new Marked({
 	walkTokens(token) {
 		if (token.type === 'link' && !/^https?:\/\//i.test(token.href)) token.href = '#';
 	},
+	tokenizer: { html: () => undefined, tag: () => undefined },
 	renderer: { html: ({ text }) => escapeHtml(text), image: ({ text }) => escapeHtml(text) }
 });
 
 const CacheDuration = 10 * 60 * 1000;
+/** How long to wait before asking the API again when it fails. */
+const RetryDelay = 30 * 1000;
 
 let cached: { categories: CommandCategory[]; expires: number } | null = null;
 let pending: Promise<CommandCategory[]> | null = null;
@@ -95,20 +99,29 @@ let pending: Promise<CommandCategory[]> | null = null;
  * Gets Skyra's commands, grouped by category.
  *
  * The API allows 2 requests every 2 seconds per address, and all of the visitors share the website's, so this keeps the
- * result for a while. If the API fails, the last result is used, no matter its age.
+ * result for a while. After that, visitors still get the last result while a new one is on its way, so nobody waits for the
+ * API but the first one.
  */
 export async function getCommands(): Promise<CommandCategory[]> {
-	if (cached && cached.expires > Date.now()) return cached.categories;
+	if (!cached) return refreshCommands();
 
-	pending ??= fetchCommands().finally(() => (pending = null));
-	try {
-		const categories = await pending;
-		cached = { categories, expires: Date.now() + CacheDuration };
-		return categories;
-	} catch (error) {
-		if (cached) return cached.categories;
-		throw error;
+	if (cached.expires <= Date.now() && !pending) {
+		refreshCommands().catch((error) => {
+			console.error('Failed to refresh the commands:', error);
+			cached!.expires = Date.now() + RetryDelay;
+		});
 	}
+	return cached.categories;
+}
+
+function refreshCommands() {
+	pending ??= fetchCommands()
+		.then((categories) => {
+			cached = { categories, expires: Date.now() + CacheDuration };
+			return categories;
+		})
+		.finally(() => (pending = null));
+	return pending;
 }
 
 async function fetchCommands(): Promise<CommandCategory[]> {
@@ -117,11 +130,15 @@ async function fetchCommands(): Promise<CommandCategory[]> {
 
 	const categories = new Map<string, Command[]>();
 	for (const command of (await response.json()) as ApiCommand[]) {
-		if (command.slashName === null) continue;
+		try {
+			if (command.slashName === null) continue;
 
-		const commands = categories.get(command.category) ?? [];
-		commands.push(transformCommand(command));
-		categories.set(command.category, commands);
+			const commands = categories.get(command.category) ?? [];
+			commands.push(transformCommand(command));
+			categories.set(command.category, commands);
+		} catch (error) {
+			console.error('Failed to read a command:', command, error);
+		}
 	}
 
 	return [...categories]

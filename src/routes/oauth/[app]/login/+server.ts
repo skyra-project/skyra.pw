@@ -1,4 +1,5 @@
-import { getAuthorizeUrl, getLogin } from '#lib/server/oauth.ts';
+import { getAuthorizeUrl, getLogin, getStateCookie } from '#lib/server/oauth.ts';
+import { HostCookie } from '#lib/server/session.ts';
 import { redirect } from '@sveltejs/kit';
 import { randomBytes } from 'node:crypto';
 import type { RequestHandler } from './$types';
@@ -8,8 +9,7 @@ export const GET: RequestHandler = ({ params, url, cookies }) => {
 
 	// Only the browser that started the login can finish it:
 	const state = randomBytes(24).toString('base64url');
-	const value = `${state}:${getReturnPath(url)}`;
-	cookies.set(login.stateCookie.name, value, { path: login.stateCookie.path, maxAge: 600, httpOnly: true, sameSite: 'lax' });
+	cookies.set(getStateCookie(login, state), getReturnPath(url), { ...HostCookie, maxAge: 600 });
 
 	redirect(302, getAuthorizeUrl(login, url.origin, state), { external: true });
 };

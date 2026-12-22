@@ -24,20 +24,23 @@ export interface Login {
 	clientSecret: string;
 	/** The dashboard needs the user's servers, which takes keeping their token. */
 	hasDashboard: boolean;
-	stateCookie: { name: string; path: string };
 }
 
 export const logins: readonly Login[] = Object.values(apps).flatMap((app) => {
 	const entry = credentials[app.id];
 	if (!hasSessions || !entry?.clientSecret) return [];
 
-	const stateCookie = { name: `${app.id}-oauth-state`, path: `/oauth/${app.id}` };
-	return [{ app, clientId: entry.clientId, clientSecret: entry.clientSecret, hasDashboard: entry.hasDashboard, stateCookie }];
+	return [{ app, clientId: entry.clientId, clientSecret: entry.clientSecret, hasDashboard: entry.hasDashboard }];
 });
 
 /** Gets the login of the app in a route's parameters, answering with a 404 when it has none. */
 export function getLogin(id: string): Login {
 	return logins.find((login) => login.app.id === id) ?? error(404, 'This page does not exist');
+}
+
+/** Gets the cookie that remembers a login until Discord answers. Each has its own, so several tabs can log in at once. */
+export function getStateCookie(login: Login, state: string) {
+	return `__Host-${login.app.id}-oauth-${state}`;
 }
 
 function getRedirectUri(login: Login, origin: string) {
@@ -73,6 +76,7 @@ export async function fetchSession(login: Login, origin: string, code: string): 
 	const data = await fetchDiscord<{ id: string; username: string; global_name: string | null; avatar: string | null }>('/users/@me', {
 		headers: { authorization: `Bearer ${token}` }
 	});
+	if (!data.id || !data.username) throw new Error('Discord answered without a user');
 	const user: User = { id: data.id, name: data.global_name ?? data.username, avatar: data.avatar };
 	return { user, token: login.hasDashboard ? token : null };
 }

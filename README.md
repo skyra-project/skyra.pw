@@ -17,6 +17,8 @@ copy `.env.example` to `.env` and set `SKYRA_API_URL` to its address.
 
 Each app has its own login, and only Skyra's exists for now. It shows up when
 `SESSION_SECRET` and `SKYRA_CLIENT_SECRET` are set, as `.env.example` explains.
+Safari can't log in to the development server, since it needs HTTPS to keep the
+cookies.
 
 The dashboard needs routes that Skyra's API does not have yet. `yarn dev:api`
 starts a stand-in for them, with made-up channels and roles.
