@@ -1,9 +1,16 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
+function parseOrigin(name: string, value: string) {
+	const url = URL.parse(value);
+	// Without the protocol, the host would be read as one:
+	if (!url || !/^https?:$/.test(url.protocol)) throw new Error(`${name} must be an address that starts with http:// or https://`);
+	return url.origin;
+}
+
 export const variables = defineEnvVars({
 	SKYRA_API_URL: {
 		description: "The base URL of Skyra's API",
-		schema: (value) => new URL(value || 'https://api.skyra.pw').origin
+		schema: (value) => parseOrigin('SKYRA_API_URL', value || 'https://api.skyra.pw')
 	},
 	SESSION_SECRET: {
 		description: 'The secret that encrypts the session cookies. Without it, nobody can log in',
