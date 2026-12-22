@@ -15,10 +15,16 @@ interface CommandPermissionsSettingsProps {
 
 type Choice = 'keep' | 'allow' | 'deny';
 
+/** The most permissions Discord allows on a command. */
+const MaximumCommandPermissions = 100;
+
 const getKey = (proposal: CommandPermissionProposal) => `${proposal.command}:${proposal.id}`;
 
+/** Whether or not allowing this lets in members who are denied some other way. */
+const opensDenied = (proposal: CommandPermissionProposal) => proposal.permission === true && proposal.overlaps.length > 0;
+
 /** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
-const needsDecision = (proposal: CommandPermissionProposal) => proposal.permission === null || proposal.conflict !== null;
+const needsDecision = (proposal: CommandPermissionProposal) => proposal.permission === null || proposal.conflict !== null || opensDenied(proposal);
 
 const getDefaultChoice = (proposal: CommandPermissionProposal): Choice => {
 	if (needsDecision(proposal)) return 'keep';
@@ -39,7 +45,8 @@ const getErrorText = (status: number | undefined) => {
 const FailedStatusTexts: Record<Exclude<CommandPermissionsResult['status'], 'applied'>, string> = {
 	outdated: 'Somebody changed these in Discord while you were here, so they were left alone. Check them below and apply again:',
 	full: 'These would have more than 100 permissions in Discord, which is the most it allows:',
-	rejected: "Discord didn't let you change these. This can happen when a role is above yours:"
+	rejected: "Discord didn't let you change these. This can happen when a role is above yours:",
+	failed: 'Discord stopped answering, so these may not have changed. Check them below and apply again:'
 };
 
 const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guildId }) => {
@@ -67,7 +74,10 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 				setError('You cancelled in Discord, so nothing was changed.');
 			}
 		} catch (err) {
-			setError(getErrorText((err as Response).status));
+			const { status } = err as Response;
+			// Any other error can come after some of the changes were already made:
+			const isUnchanged = status === 403 || status === 429;
+			setError(isUnchanged ? getErrorText(status) : `${getErrorText(status)} Some changes may have been made, the ones left are below.`);
 		}
 
 		try {
@@ -120,11 +130,11 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		}
 
 		if (overlaps.length > 0) {
-			const roles = overlaps.map(getRoleName).join(', ');
+			const names = overlaps.map((id) => preview?.users.find((user) => user.id === id)?.name ?? getRoleName(id)).join(', ');
 			reasons.push(
 				permission
-					? `This command is denied to ${roles}. Members who also have ${target} will be able to use it.`
-					: `Members who also have ${roles} will still be able to use it, because in Discord one allowed role is enough.`
+					? `Some or all of it is denied to ${names}. If you allow it, those who also have ${target} will be able to use it, because in Discord one allowed role is enough.`
+					: `Members who also have ${names} will still be able to use it, because in Discord one allowed role is enough.`
 			);
 		}
 
@@ -188,8 +198,15 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	const changes = proposals.flatMap((proposal): CommandPermissionChange[] => {
 		const choice = getChoice(proposal);
 		if (choice === 'keep') return [];
-		const { command, id, type, current } = proposal;
-		return [{ command, id, type, current, permission: choice === 'allow' }];
+		const { command, id, type, version } = proposal;
+		return [{ command, id, type, version, permission: choice === 'allow' }];
+	});
+
+	const undecided = decisions.filter((proposal) => getChoice(proposal) === 'keep').length;
+	const opened = decisions.filter((proposal) => opensDenied(proposal) && getChoice(proposal) === 'allow').length;
+	const full = (preview?.commands ?? []).filter(({ id, size }) => {
+		const added = proposals.filter((entry) => entry.command === id && entry.current === null && getChoice(entry) !== 'keep').length;
+		return added > 0 && size + added > MaximumCommandPermissions;
 	});
 
 	const applied = results.filter((result) => result.status === 'applied').length;
@@ -210,7 +227,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							{applied === 1 ? '1 command was updated in Discord.' : `${applied} commands were updated in Discord.`}
 						</Alert>
 					)}
-					{(['outdated', 'full', 'rejected'] as const).map((status) => {
+					{(['outdated', 'full', 'rejected', 'failed'] as const).map((status) => {
 						const failed = results.filter((result) => result.status === status);
 						return (
 							failed.length > 0 && (
@@ -240,6 +257,19 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							it, allow their role in Server Settings, Integrations, Skyra.
 						</Alert>
 					)}
+					{preview && (preview.hasModeratorRoles || preview.hasAdministratorRoles) && (
+						<Alert severity="info">
+							With message commands, only members with your moderator and administrator roles could use the moderation and
+							administration ones. In Discord, anyone with the permission a command asks for can use it too, such as Ban Members for
+							/ban. To stop that, deny the command to @everyone in Server Settings, Integrations, Skyra after applying these changes.
+						</Alert>
+					)}
+					{preview && preview.absentUsers.length > 0 && (
+						<Alert severity="warning">
+							These users have permission nodes but aren&apos;t in the server, so they were left out: {preview.absentUsers.join(', ')}.
+							If they come back, nothing they were denied in Skyra will be denied in Discord until you apply it here.
+						</Alert>
+					)}
 					{preview && !preview.hasAdministratorRoles && isDenyingAny && (
 						<Alert severity="info">
 							This server has no administrator roles in Skyra, so its denials never applied to members with Manage Server. In Discord
@@ -258,7 +288,8 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 			{decisions.length > 0 && (
 				<Section title="Conflicts" sx={{ mt: 3 }}>
 					<Typography variant="subtitle2" color="textPrimary">
-						Skyra and Discord don&apos;t agree on these. They stay as they are in Discord unless you change them here.
+						These can&apos;t be copied exactly, or don&apos;t match what Discord has. They stay as they are in Discord unless you change
+						them here.
 					</Typography>
 					<Box mt={1}>{renderProposals(decisions, true)}</Box>
 				</Section>
@@ -289,6 +320,27 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 
 			{preview && proposals.length > 0 && (
 				<Box sx={{ mt: 2 }}>
+					<Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
+						{undecided > 0 && (
+							<Alert severity="info">
+								{undecided === 1 ? '1 conflict' : `${undecided} conflicts`} above will stay as in Discord. Choose Allow or Deny to
+								change that.
+							</Alert>
+						)}
+						{opened > 0 && (
+							<Alert severity="warning">
+								{opened === 1 ? '1 of your choices lets' : `${opened} of your choices let`} members use a command they&apos;re denied
+								by another role or permission node.
+							</Alert>
+						)}
+						{full.length > 0 && (
+							<Alert severity="warning">
+								These would have more than {MaximumCommandPermissions} permissions in Discord, which is the most it allows, so they
+								won&apos;t change: {full.map((command) => command.name).join(', ')}. Set some of them to Don&apos;t change to make
+								room.
+							</Alert>
+						)}
+					</Box>
 					<Button
 						color="primary"
 						variant="contained"
@@ -298,7 +350,8 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 						{changes.length === 1 ? 'Apply 1 change in Discord' : `Apply ${changes.length} changes in Discord`}
 					</Button>
 					<Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-						Discord will ask you to let Skyra edit command permissions. Skyra uses that once, for these changes, and doesn&apos;t keep it.
+						Discord will ask you to let Skyra edit command permissions. Skyra uses that once, for these changes, and gives it back right
+						after. You may have to sign in here again later.
 					</Typography>
 				</Box>
 			)}

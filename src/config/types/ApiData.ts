@@ -82,11 +82,12 @@ export interface CommandPermissionChange {
 	id: string;
 	/** `1` for roles, `2` for users. */
 	type: 1 | 2;
-	current: boolean | null;
 	permission: boolean;
+	version: string;
 }
 
 export interface CommandPermissionProposal extends Omit<CommandPermissionChange, 'permission'> {
+	current: boolean | null;
 	permission: boolean | null;
 	subcommands: { name: string; permission: boolean | null }[] | null;
 	conflict: 'command' | 'application' | null;
@@ -94,8 +95,10 @@ export interface CommandPermissionProposal extends Omit<CommandPermissionChange,
 }
 
 export interface CommandPermissionsPreview {
-	commands: { id: string; name: string }[];
+	/** The `size` is how many permissions the command has in Discord. */
+	commands: { id: string; name: string; size: number }[];
 	users: { id: string; name: string }[];
+	absentUsers: string[];
 	proposals: CommandPermissionProposal[];
 	unchanged: number;
 	disabled: string[];
@@ -106,7 +109,7 @@ export interface CommandPermissionsPreview {
 
 export interface CommandPermissionsResult {
 	command: string;
-	status: 'applied' | 'outdated' | 'full' | 'rejected';
+	status: 'applied' | 'outdated' | 'full' | 'rejected' | 'failed';
 }
 
 interface FlattenedChannel {

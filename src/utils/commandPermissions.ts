@@ -6,16 +6,23 @@ import { clearState, loadState, saveState } from './util';
 
 interface PendingCommandPermissions {
 	guildId: string;
-	state: string;
 	changes: CommandPermissionChange[];
-	/** The code from Discord, `null` if the user cancelled, or `undefined` if they haven't come back yet. */
-	code?: string | null;
 }
 
-type StoredCommandPermissions = ExpirableLocalStorageStructure<PendingCommandPermissions>;
+type StoredCommandPermissions = ExpirableLocalStorageStructure<PendingCommandPermissions & { state: string }>;
+
+interface ReturnedCommandPermissions extends PendingCommandPermissions {
+	/** The code from Discord, or `null` if the user cancelled. */
+	code: string | null;
+}
+
+/** What the user came back from Discord with. It's only kept in memory, as the code is a credential. */
+let returned: ReturnedCommandPermissions | null = null;
 
 /**
  * Keeps the changes and sends the user to Discord, which only accepts them with an extra permission from the user.
+ *
+ * They're in the local storage rather than the session's because Discord's mobile app comes back in a new tab.
  */
 export function requestCommandPermissions(guildId: string, changes: CommandPermissionChange[]) {
 	const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -27,24 +34,34 @@ export function requestCommandPermissions(guildId: string, changes: CommandPermi
 }
 
 /**
- * Handles the user coming back from Discord.
+ * Handles the user coming back from Discord, which can only be done once.
  * @returns The page to continue in, or `null` if this browser didn't send them.
  */
 export function resumeCommandPermissions(state: string, code: string | null): string | null {
-	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
-	if (!stored || stored.data.state !== state || stored.expire < Date.now()) return null;
+	clearExpiredCommandPermissions();
 
-	saveState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions, { ...stored, data: { ...stored.data, code } });
-	return `/guilds/${stored.data.guildId}/${GuildRoutes.CommandPermissions}`;
+	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
+	if (stored?.data.state !== state) return null;
+
+	clearState(LocalStorageKeys.CommandPermissions);
+	const { guildId, changes } = stored.data;
+	returned = { guildId, changes, code };
+	return `/guilds/${guildId}/${GuildRoutes.CommandPermissions}`;
 }
 
 /**
  * Takes the changes the user agreed to, which can only be done once.
  */
-export function takeCommandPermissions(guildId: string): PendingCommandPermissions | null {
-	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
-	if (!stored || stored.data.guildId !== guildId || stored.data.code === undefined) return null;
+export function takeCommandPermissions(guildId: string): ReturnedCommandPermissions | null {
+	const pending = returned;
+	returned = null;
+	return pending?.guildId === guildId ? pending : null;
+}
 
-	clearState(LocalStorageKeys.CommandPermissions);
-	return stored.expire < Date.now() ? null : stored.data;
+/**
+ * Removes the changes of a user who never came back from Discord.
+ */
+export function clearExpiredCommandPermissions() {
+	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
+	if (stored && stored.expire < Date.now()) clearState(LocalStorageKeys.CommandPermissions);
 }
