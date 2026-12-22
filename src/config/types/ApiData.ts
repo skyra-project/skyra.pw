@@ -90,18 +90,20 @@ export interface CommandPermissionProposal extends Omit<CommandPermissionChange,
 	current: boolean | null;
 	permission: boolean | null;
 	subcommands: { name: string; permission: boolean | null }[] | null;
-	/** The command the settings are for, if they are about the one this command replaces. */
+	/** The command the proposal comes from, if it's the one this command replaces. */
 	replaces: string | null;
 	conflict: 'command' | 'application' | null;
 	/** The roles and users that would be let in if this was allowed. */
 	denied: string[];
 	/** The roles whose members would still be let in if this was denied. */
 	allowed: string[];
+	/** The roles and users that would lose it if this was denied and they weren't allowed. */
+	dependents: string[];
 }
 
 export interface CommandPermissionsPreview {
 	/** The `size` is how many permissions the command has in Discord. */
-	commands: { id: string; name: string; size: number }[];
+	commands: { id: string; name: string; size: number; replaces: string | null }[];
 	users: { id: string; name: string }[];
 	absentUsers: string[];
 	proposals: CommandPermissionProposal[];

@@ -18,7 +18,7 @@ type Choice = 'keep' | 'allow' | 'deny';
 /** The most permissions Discord allows on a command. */
 const MaximumCommandPermissions = 100;
 
-const getKey = (proposal: CommandPermissionProposal) => `${proposal.command}:${proposal.id}`;
+const getKey = (proposal: Pick<CommandPermissionProposal, 'command' | 'id'>) => `${proposal.command}:${proposal.id}`;
 
 const getErrorText = (status: number | undefined) => {
 	switch (status) {
@@ -92,6 +92,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		type === 1 ? getRoleName(id) : preview?.users.find((user) => user.id === id)?.name ?? id;
 
 	const proposals = preview?.proposals ?? [];
+	const proposalsByKey = new Map(proposals.map((proposal) => [getKey(proposal), proposal]));
 
 	const getChoice = (proposal: CommandPermissionProposal): Choice => {
 		const choice = choices[getKey(proposal)];
@@ -100,30 +101,40 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		return proposal.permission ? 'allow' : 'deny';
 	};
 
+	const isKept = (command: string, id: string) => {
+		const proposal = proposalsByKey.get(getKey({ command, id }));
+		return !proposal || getChoice(proposal) === 'keep';
+	};
+
 	/** Gets who would be let in, except for the users who are getting their own permission, as it wins over their roles'. */
 	const getDenied = ({ command, denied }: CommandPermissionProposal) =>
-		denied.filter((id) => {
-			const own = proposals.find((proposal) => proposal.type === 2 && proposal.command === command && proposal.id === id);
-			return !own || getChoice(own) === 'keep';
-		});
+		denied.filter((id) => proposalsByKey.get(getKey({ command, id }))?.type !== 2 || isKept(command, id));
+
+	/** Gets who would lose the command, except for those who are getting their own permission. */
+	const getDependents = ({ command, dependents }: CommandPermissionProposal) => dependents.filter((id) => isKept(command, id));
 
 	/** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
 	const needsDecision = (proposal: CommandPermissionProposal): boolean =>
 		proposal.permission === null ||
 		proposal.replaces !== null ||
 		proposal.conflict !== null ||
-		(proposal.permission && getDenied(proposal).length > 0);
+		// A denial waits for the permissions that make up for it, or it'd take the command from members who have it in Skyra:
+		(proposal.permission ? getDenied(proposal) : getDependents(proposal)).length > 0;
 
 	/** Gets what to explain about a proposal, or about a group of them that only differ in their command. */
 	const getReasons = (proposal: CommandPermissionProposal, entries = [proposal]) => {
-		const { allowed, conflict, current, permission, replaces, subcommands } = proposal;
+		const { allowed, conflict, current, id, permission, replaces, subcommands } = proposal;
 		const denied = getDenied(proposal);
+		const dependents = getDependents(proposal);
+		const replacedCommand = preview?.commands.find((command) => command.id === proposal.command)?.replaces;
 		const target = getTargetName(proposal);
 		const wanted = permission ? 'allows' : 'denies';
 		const reasons: string[] = [];
 
 		if (replaces) {
-			reasons.push(`Skyra ${wanted} ${replaces} but says nothing about this command, which takes its place now that mutes are timeouts.`);
+			reasons.push(
+				`Skyra ${wanted} ${replaces}. This command takes its place now that mutes are timeouts, but it has no permission of its own.`
+			);
 		}
 
 		if (subcommands) {
@@ -150,7 +161,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		// What only applies to the opposite of what Skyra says is shown once the user picks it:
 		if (denied.length > 0 && (permission !== false || entries.some((entry) => getChoice(entry) === 'allow'))) {
 			reasons.push(
-				`Some or all of it is denied to ${getNames(
+				`${replacedCommand ? `This or ${replacedCommand}` : 'Some or all of it'} is denied to ${getNames(
 					denied
 				)}. If you allow it, those who also have ${target} will be able to use it, because this permission wins in Discord.`
 			);
@@ -161,6 +172,11 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 					allowed
 				)} will still be able to use it, because in Discord one allowed role is enough.`
 			);
+		}
+
+		if (dependents.length > 0 && (permission === false || entries.some((entry) => getChoice(entry) === 'deny'))) {
+			const who = id === guildId ? 'they' : `those who also have ${target}`;
+			reasons.push(`Skyra allows it to ${getNames(dependents)}. If you deny it here without allowing it to them, ${who} will lose it.`);
 		}
 
 		return reasons;
@@ -246,7 +262,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	const conflicts = new Map<string, CommandPermissionProposal[]>();
 	for (const proposal of decisions) {
 		const { id, current, permission, replaces, conflict, subcommands, allowed } = proposal;
-		const key = JSON.stringify([id, current, permission, replaces, conflict, subcommands, allowed, getDenied(proposal)]);
+		const key = JSON.stringify([id, current, permission, replaces, conflict, subcommands, allowed, getDenied(proposal), getDependents(proposal)]);
 		conflicts.set(key, [...(conflicts.get(key) ?? []), proposal]);
 	}
 
@@ -265,6 +281,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 
 	const undecided = decisions.filter((proposal) => getChoice(proposal) === 'keep').length;
 	const opened = proposals.filter((proposal) => getChoice(proposal) === 'allow' && getDenied(proposal).length > 0).length;
+	const closed = proposals.filter((proposal) => getChoice(proposal) === 'deny' && getDependents(proposal).length > 0).length;
 	const full = (preview?.commands ?? []).filter(({ id, size }) => {
 		const added = proposals.filter((entry) => entry.command === id && entry.current === null && getChoice(entry) !== 'keep').length;
 		return added > 0 && size + added > MaximumCommandPermissions;
@@ -405,6 +422,12 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							<Alert severity="warning">
 								{opened === 1 ? '1 of your choices lets' : `${opened} of your choices let`} in members who are denied that command
 								some other way.
+							</Alert>
+						)}
+						{closed > 0 && (
+							<Alert severity="warning">
+								{closed === 1 ? '1 of your choices takes' : `${closed} of your choices take`} a command from members who are allowed
+								to use it in Skyra.
 							</Alert>
 						)}
 						{full.length > 0 && (
