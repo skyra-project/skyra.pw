@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Emoji } from '#lib/dashboard/types.ts';
-	import { makeCustomEmoji, parseEmoji } from '#lib/dashboard/values.ts';
+	import { getPendingError, makeCustomEmoji, parseEmoji } from '#lib/dashboard/values.ts';
 	import Chips from './Chips.svelte';
 	import EntitySelect from './EntitySelect.svelte';
 
@@ -66,6 +66,7 @@
 			bind:value={text}
 			oninput={() => (error = '')}
 			{onkeydown}
+			{@attach (input) => input.setCustomValidity(error || getPendingError(text))}
 		/>
 		<button type="button" class="btn join-item" onclick={addText}>Add</button>
 	</div>

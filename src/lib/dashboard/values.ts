@@ -1,8 +1,9 @@
+import type { ListEdit } from './lists.ts';
 import { getFields, HardAction, TimeoutDuration, type Field, type Page, type TextKind } from './pages.ts';
 import type { Settings } from './types.ts';
 
 const SnowflakePattern = /^\d{17,20}$/;
-const MaxListLength = 1000;
+export const MaxListLength = 1000;
 
 /** Checks that a value has the shape its field takes. Skyra's API checks the rest, such as whether a role exists. */
 export function isValidValue(field: Field, value: unknown): boolean {
@@ -30,6 +31,17 @@ export function isValidValue(field: Field, value: unknown): boolean {
 		case 'flags':
 			return isInteger(value, 0, 0b111);
 	}
+}
+
+/** Whether a field has a list, which is edited by adding and removing entries. */
+export function isListField(field: Field) {
+	return field.type === 'channels' || field.type === 'roles' || field.type === 'emojis' || field.type === 'texts';
+}
+
+export function isValidListEdit(field: Field, value: unknown): value is ListEdit {
+	if (typeof value !== 'object' || value === null || !('add' in value) || !('remove' in value)) return false;
+	// Old entries that are not valid anymore can be removed too:
+	return isValidValue(field, value.add) && isList(value.remove, (entry) => typeof entry === 'string', Infinity);
 }
 
 /** Whether a punishment cannot be permanent. */
@@ -91,6 +103,11 @@ export const TextErrors: Record<TextKind, string> = {
 	invite: 'This is not an invite',
 	server: "A server's ID is a number with at least 17 digits"
 };
+
+/** What stops the settings from saving while an entry was written but not added, since it would be lost. */
+export function getPendingError(text: string) {
+	return text.trim() ? 'Add this to the list or clear it before saving' : '';
+}
 
 /** Turns an emoji into what Skyra stores for it, or `null` if it isn't one. */
 export function parseEmoji(text: string): string | null {

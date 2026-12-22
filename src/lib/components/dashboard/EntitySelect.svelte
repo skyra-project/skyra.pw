@@ -14,17 +14,21 @@
 </script>
 
 <script lang="ts">
+	import { getDeletedLabel } from './options.ts';
+
 	interface Props {
 		id: string;
 		groups: readonly OptionGroup[];
 		value: string | null;
 		/** The label for no value. */
 		none: string;
+		/** Gets the label of a value that is not among the options. */
+		getOtherLabel?: (value: string) => string;
 		onselect: (value: string | null) => void;
 		describedby?: string;
 	}
 
-	const { id, groups, value, none, onselect, describedby }: Props = $props();
+	const { id, groups, value, none, getOtherLabel = getDeletedLabel, onselect, describedby }: Props = $props();
 
 	const isKnown = $derived(value === null || groups.some((group) => group.options.some((option) => option.id === value)));
 </script>
@@ -39,7 +43,7 @@
 >
 	<option value="">{none}</option>
 	{#if !isKnown}
-		<option {value}>Deleted ({value})</option>
+		<option {value}>{getOtherLabel(value!)}</option>
 	{/if}
 	{#each groups as group (group.label)}
 		{#if group.label === undefined}

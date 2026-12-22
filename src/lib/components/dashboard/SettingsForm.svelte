@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
+	import { getListEdit } from '#lib/dashboard/lists.ts';
 	import { HardAction, type Field, type Page } from '#lib/dashboard/pages.ts';
 	import type { Guild, Language, Settings } from '#lib/dashboard/types.ts';
 	import { findMissingDuration, needsDuration } from '#lib/dashboard/values.ts';
@@ -22,12 +23,27 @@
 	let loggedOut = $state(false);
 	let status = $state<'idle' | 'saving' | 'saved'>('idle');
 
+	/** The changes as they are sent, where lists only have what was added and removed. */
+	const edits = $derived(
+		Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, Array.isArray(value) ? getListEdit(getSavedList(key), value) : value]))
+	);
 	const isDirty = $derived(Object.keys(changes).length > 0);
 	/** The saved mute or timeout without a duration, unless it was changed. */
 	const endless = $derived.by(() => {
 		const field = findMissingDuration(page, settings);
 		return field?.type === 'duration' && !isChanged(field) ? settings[field.punishment!] : null;
 	});
+
+	function getSavedList(key: string) {
+		return (settings[key] ?? []) as string[];
+	}
+
+	/** Whether a value is the saved one. The order of a list does not matter. */
+	function isSaved(key: string, value: unknown) {
+		if (!Array.isArray(value)) return value === settings[key];
+		const { add, remove } = getListEdit(getSavedList(key), value);
+		return add.length === 0 && remove.length === 0;
+	}
 
 	function getValue(key: string) {
 		return key in changes ? changes[key] : settings[key];
@@ -43,7 +59,7 @@
 
 	function setValue(key: string, value: unknown) {
 		const { [key]: _, ...rest } = changes;
-		changes = JSON.stringify(value) === JSON.stringify(settings[key]) ? rest : { ...rest, [key]: value };
+		changes = isSaved(key, value) ? rest : { ...rest, [key]: value };
 		status = 'idle';
 	}
 
@@ -98,7 +114,7 @@
 
 <!-- Going back changes the address before the page, so without an action, this could save to the server that is still loading: -->
 <form method="POST" action="/servers/{guild.id}/{page.id}" {@attach fromAction(enhance, () => save)}>
-	<input type="hidden" name="changes" value={JSON.stringify(changes)} />
+	<input type="hidden" name="changes" value={JSON.stringify(edits)} />
 
 	<fieldset disabled={status === 'saving'}>
 		{#each page.sections as section (section.title)}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { TextKind } from '#lib/dashboard/pages.ts';
-	import { parseText, TextErrors } from '#lib/dashboard/values.ts';
+	import { getPendingError, parseText, TextErrors } from '#lib/dashboard/values.ts';
 	import Chips from './Chips.svelte';
 
 	interface Props {
@@ -70,7 +70,7 @@
 			bind:value={text}
 			oninput={() => (error = '')}
 			{onkeydown}
-			{@attach (input) => input.setCustomValidity(tooLong)}
+			{@attach (input) => input.setCustomValidity(tooLong || error || getPendingError(text))}
 		/>
 		<button type="button" class="btn join-item" onclick={add}>Add</button>
 	</div>

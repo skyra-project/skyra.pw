@@ -27,18 +27,20 @@
 
 	const { id, value, max, none, needed, changed, onchange, describedby }: Props = $props();
 
-	let chosen = $state<number>();
+	/** The last duration set here and its unit, which must not change while somebody writes. */
+	let edited = $state.raw<{ value: number | null; unit: number }>();
 
-	// The largest unit that shows the duration without decimals, unless another was chosen:
-	const unit = $derived(chosen ?? Units.findLast((unit) => value && value % unit.value === 0)?.value ?? 1000);
+	// The largest unit that shows the duration without decimals, unless it was set here:
+	const unit = $derived(
+		(edited?.value === value ? edited?.unit : undefined) ?? Units.findLast((unit) => value && value % unit.value === 0)?.value ?? 1000
+	);
 	const amount = $derived(value === null ? null : value / unit);
 	// Old settings can lack it, which must not prevent saving the others:
 	const problem = $derived(needed && changed && !isTimeoutDuration(value) ? TimeoutDurationError : '');
 
-	function setUnit(next: number) {
-		const current = amount;
-		chosen = next;
-		if (current !== null) onchange(Math.min(Math.round(current * next), max));
+	function set(value: number | null, unit: number) {
+		edited = { value, unit };
+		onchange(value);
 	}
 </script>
 
@@ -54,10 +56,14 @@
 			required={none === undefined}
 			placeholder={needed ? 'Choose a duration' : none}
 			aria-describedby={describedby}
-			bind:value={() => amount, (next) => onchange(next == null ? null : Math.round(next * unit))}
+			bind:value={() => amount, (next) => set(next == null ? null : Math.round(next * unit), unit)}
 			{@attach (input) => input.setCustomValidity(problem)}
 		/>
-		<select class="select join-item w-32 shrink-0" aria-label="Unit" bind:value={() => unit, setUnit}>
+		<select
+			class="select join-item w-32 shrink-0"
+			aria-label="Unit"
+			bind:value={() => unit, (next) => set(amount === null ? null : Math.min(Math.round(amount * next), max), next)}
+		>
 			{#each Units as entry (entry.value)}<option value={entry.value}>{entry.label}</option>{/each}
 		</select>
 	</div>

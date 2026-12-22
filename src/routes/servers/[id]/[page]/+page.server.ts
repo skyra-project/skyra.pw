@@ -1,6 +1,7 @@
+import { applyListEdit, type ListEdit } from '#lib/dashboard/lists.ts';
 import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
-import { isValidValue, TimeoutDurationError } from '#lib/dashboard/values.ts';
-import { SettingsError, updateSettings } from '#lib/server/api.ts';
+import { isListField, isValidListEdit, isValidValue, MaxListLength, TimeoutDurationError } from '#lib/dashboard/values.ts';
+import { getSettings, SettingsError, updateSettings } from '#lib/server/api.ts';
 import { getUser } from '#lib/server/dashboard.ts';
 import { pickSettings } from '#lib/server/settings.ts';
 import { error, fail } from '@sveltejs/kit';
@@ -23,6 +24,7 @@ export const actions: Actions = {
 		if (!changes) return fail(400, { errors: ['These settings are not valid'] });
 
 		try {
+			await applyListEdits(user.id, params.id, fields, changes);
 			return { settings: pickSettings(await updateSettings(user.id, params.id, changes), fields) };
 		} catch (cause) {
 			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons.map((reason) => useLabel(fields, reason)) });
@@ -31,7 +33,9 @@ export const actions: Actions = {
 	}
 };
 
-function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null): [key: string, value: unknown][] | null {
+type Change = [key: string, value: unknown];
+
+function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null): Change[] | null {
 	if (typeof text !== 'string') return null;
 
 	let data: unknown;
@@ -45,9 +49,26 @@ function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null)
 	const changes = Object.entries(data);
 	const valid = changes.every(([key, value]) => {
 		const field = fields.find((field) => field.key === key);
-		return field !== undefined && isValidValue(field, value);
+		return field !== undefined && (isListField(field) ? isValidListEdit(field, value) : isValidValue(field, value));
 	});
 	return valid && changes.length > 0 ? changes : null;
+}
+
+/** Turns the edits of lists into whole lists, which is what the API takes, from how they are saved now. */
+async function applyListEdits(userId: string, guildId: string, fields: readonly Field[], changes: Change[]) {
+	const lists = new Map(fields.filter(isListField).map((field) => [field.key, field]));
+	if (!changes.some(([key]) => lists.has(key))) return;
+
+	const settings = await getSettings(userId, guildId);
+	for (const change of changes) {
+		const field = lists.get(change[0]);
+		if (!field) continue;
+
+		const list = applyListEdit((settings[field.key] ?? []) as string[], change[1] as ListEdit);
+		const max = (field.type === 'texts' && field.max) || MaxListLength;
+		if (list.length > max) throw new SettingsError([`${field.key}: This list can have ${max} entries at most, and it would have ${list.length}`]);
+		change[1] = list;
+	}
 }
 
 /** The API's reasons start with the setting's key, which only means something to developers. */

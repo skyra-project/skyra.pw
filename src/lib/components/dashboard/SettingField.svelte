@@ -5,7 +5,7 @@
 	import EmojiList from './EmojiList.svelte';
 	import EntityList from './EntityList.svelte';
 	import EntitySelect from './EntitySelect.svelte';
-	import { getChannelGroups, getRoleGroups } from './options.ts';
+	import { getChannelGroups, getOtherChannelLabel, getRoleGroups } from './options.ts';
 	import TextList from './TextList.svelte';
 
 	interface Props {
@@ -60,6 +60,7 @@
 			<EntitySelect
 				id={field.key}
 				groups={getChannelGroups(guild)}
+				getOtherLabel={(id) => getOtherChannelLabel(guild, id)}
 				value={value as string | null}
 				none="None"
 				onselect={onchange}
@@ -78,6 +79,7 @@
 			<EntityList
 				id={field.key}
 				groups={getChannelGroups(guild, field.voice)}
+				getOtherLabel={(id) => getOtherChannelLabel(guild, id)}
 				values={list}
 				placeholder="Add a channel"
 				{onchange}

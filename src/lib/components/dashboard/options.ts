@@ -1,4 +1,4 @@
-import type { Guild, Role } from '#lib/dashboard/types.ts';
+import type { Channel, Guild, Role } from '#lib/dashboard/types.ts';
 import type { OptionGroup } from './EntitySelect.svelte';
 
 const ChannelType = { Text: 0, Voice: 2, Category: 4, Announcement: 5, Stage: 13 } as const;
@@ -11,7 +11,7 @@ export function getChannelGroups(guild: Guild, voice = false): OptionGroup[] {
 	const getOptions = (parentId: string | null) =>
 		channels
 			.filter((channel) => types.includes(channel.type) && channel.parentId === parentId)
-			.map((channel) => ({ id: channel.id, label: voice ? channel.name : `#${channel.name}` }));
+			.map((channel) => ({ id: channel.id, label: getChannelLabel(channel) }));
 
 	return [
 		{ options: getOptions(null) },
@@ -19,6 +19,20 @@ export function getChannelGroups(guild: Guild, voice = false): OptionGroup[] {
 			.filter((channel) => channel.type === ChannelType.Category)
 			.map((category) => ({ label: category.name, options: getOptions(category.id) }))
 	].filter((group) => group.options.length > 0);
+}
+
+function getChannelLabel({ name, type }: Channel) {
+	return type === ChannelType.Text || type === ChannelType.Announcement ? `#${name}` : name;
+}
+
+/** Gets the label of a saved channel that can't be picked, which can still exist with another type. */
+export function getOtherChannelLabel(guild: Guild, id: string) {
+	const channel = guild.channels.find((channel) => channel.id === id);
+	return channel ? getChannelLabel(channel) : getDeletedLabel(id);
+}
+
+export function getDeletedLabel(id: string) {
+	return `Deleted (${id})`;
 }
 
 /** Gets the roles to pick from, from the highest to the lowest. If Skyra gives them, the ones that can't be given are apart. */
