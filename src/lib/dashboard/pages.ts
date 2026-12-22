@@ -454,6 +454,22 @@ export const pages: readonly Page[] = [
 		fields: [{ key: 'selfmodNewlinesMaximum', type: 'number', label: 'Lines allowed', min: 10, max: 100 }]
 	}),
 	makeFilter({
+		id: 'emojis',
+		title: 'Emojis',
+		icon: 'icon-[ph--smiley-duotone]',
+		description: 'Matches messages with too many emojis.',
+		prefix: 'selfmodEmojis',
+		fields: [{ key: 'selfmodEmojisMaximum', type: 'number', label: 'Emojis allowed', min: 1, max: 100 }]
+	}),
+	makeFilter({
+		id: 'spoilers',
+		title: 'Spoilers',
+		icon: 'icon-[ph--eye-slash-duotone]',
+		description: 'Matches messages with too many spoilers.',
+		prefix: 'selfmodSpoilers',
+		fields: [{ key: 'selfmodSpoilersMaximum', type: 'number', label: 'Spoilers allowed', min: 1, max: 100 }]
+	}),
+	makeFilter({
 		id: 'reactions',
 		title: 'Reactions',
 		icon: 'icon-[ph--smiley-angry-duotone]',
