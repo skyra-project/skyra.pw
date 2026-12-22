@@ -1,2 +1,2 @@
-export const SiteUrl = 'https://skyra.pw';
+export const LiveOrigin = 'https://skyra.pw';
 export const SupportServer = 'https://join.skyra.pw';

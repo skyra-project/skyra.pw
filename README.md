@@ -21,6 +21,20 @@ copy `.env.example` to `.env` and set `SKYRA_API_URL` to its address.
 | `yarn typecheck` | Checks the types in TypeScript and Svelte files.         |
 | `yarn format`    | Formats the code with Prettier.                          |
 
+### Deployment
+
+Every push to `main` publishes the `latest` Docker image, and every push to
+`beta` publishes the `beta` one, which leaves the live website alone. The same
+image works for both, configured with these variables:
+
+| Variable          | Default                |
+| ----------------- | ---------------------- |
+| `ORIGIN`          | `https://skyra.pw`     |
+| `SKYRA_API_URL`   | `https://api.skyra.pw` |
+| `SKYRA_CLIENT_ID` | Skyra's                |
+
+Search engines are told to leave out every `ORIGIN` but the default one.
+
 ## Links
 
 **Skyra links**

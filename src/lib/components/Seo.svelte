@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { SiteUrl } from '#lib/links.ts';
 
 	const { title, description, image = '/icons/opengraph.png' }: { title: string; description: string; image?: string } = $props();
 
-	const url = $derived(new URL(page.url.pathname, SiteUrl).href);
+	const url = $derived(new URL(page.url.pathname, page.url.origin).href);
 </script>
 
 <svelte:head>
@@ -16,6 +15,6 @@
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />
-	<meta property="og:image" content={new URL(image, SiteUrl).href} />
+	<meta property="og:image" content={new URL(image, page.url.origin).href} />
 	<meta name="twitter:card" content="summary" />
 </svelte:head>
