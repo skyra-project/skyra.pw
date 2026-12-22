@@ -34,7 +34,7 @@ export const apps = {
 		color: 'var(--color-skyra)',
 		gradient: ['oklch(from var(--color-skyra) calc(l + 0.1) c calc(h - 30))', 'oklch(from var(--color-skyra) calc(l - 0.1) c calc(h + 30))'],
 		avatar: '/avatars/skyra.webp',
-		invite: makeInvite(SKYRA_CLIENT_ID, '1633697524982'),
+		invite: makeInvite(SKYRA_CLIENT_ID, '1632512634070'),
 		purposes: ['Moderation', 'Logging'],
 		description: "An app to help you manage your server's moderation and logging."
 	},
