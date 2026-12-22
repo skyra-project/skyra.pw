@@ -6,13 +6,13 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import Navbar from '#lib/components/Navbar.svelte';
 
-	const { children } = $props();
+	const { data, children } = $props();
 
 	const app = $derived(getAppFromPath(page.url.pathname));
 </script>
 
 <div class="layout flex min-h-screen flex-col" style:--color={app.color}>
-	<Navbar {app} />
+	<Navbar {app} user={data.users[app.id]} />
 	<main class="mx-4 flex grow flex-col items-center sm:mx-auto sm:w-5/6 lg:max-w-5xl xl:max-w-7xl">
 		{@render children()}
 	</main>

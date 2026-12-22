@@ -15,6 +15,9 @@ The website is built with [SvelteKit](https://svelte.dev/docs/kit),
 The commands page reads from Skyra's public API. To use a local Skyra instead,
 copy `.env.example` to `.env` and set `SKYRA_API_URL` to its address.
 
+Each app has its own login, and only Skyra's exists for now. It shows up when
+`SESSION_SECRET` and `SKYRA_CLIENT_SECRET` are set, as `.env.example` explains.
+
 | Command          | Description                                              |
 | ---------------- | -------------------------------------------------------- |
 | `yarn build`     | Builds the website into `build/`, run with `yarn start`. |

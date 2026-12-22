@@ -1,25 +1,32 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { apps, type App } from '#lib/apps.ts';
+	import { getAvatarUrl, type User } from '#lib/user.ts';
 	import SkyraLogo from './SkyraLogo.svelte';
 
-	const { app }: { app: App } = $props();
+	interface Props {
+		app: App;
+		/** Who is logged in to the app, `null` for nobody, or `undefined` when the app has no login. */
+		user: User | null | undefined;
+	}
+
+	const { app, user }: Props = $props();
 
 	let y = $state(0);
 	let menu = $state<HTMLDetailsElement>();
 	let applications = $state<HTMLDetailsElement>();
+	let account = $state<HTMLDetailsElement>();
 
-	function closeMenus() {
-		if (menu) menu.open = false;
-		if (applications) applications.open = false;
+	function closeMenus(target?: Node) {
+		for (const element of [menu, applications, account]) {
+			if (element && !(target && element.contains(target))) element.open = false;
+		}
 	}
 
-	onNavigate(closeMenus);
+	onNavigate(() => closeMenus());
 
 	function onclick(event: MouseEvent) {
-		const target = event.target as Node;
-		if (menu && !menu.contains(target)) menu.open = false;
-		if (applications && !applications.contains(target)) applications.open = false;
+		closeMenus(event.target as Node);
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -83,5 +90,27 @@
 		<a href={app.invite} rel="external" class="btn btn-ghost max-lg:hidden">
 			<span class="icon-[ph--plus-circle-duotone] size-5 text-success"></span> Add {app.name}
 		</a>
+		{#if user}
+			<details bind:this={account} class="dropdown dropdown-end">
+				<summary class="btn btn-ghost" aria-label="Account">
+					<img src={getAvatarUrl(user)} alt="" class="size-7 rounded-full" />
+					<span class="max-w-40 truncate max-sm:hidden">{user.name}</span>
+				</summary>
+				<ul class="dropdown-content menu z-1 mt-3 w-52 rounded-box bg-base-100 p-2 shadow-lg">
+					<li class="truncate menu-title sm:hidden">{user.name}</li>
+					<li>
+						<form method="POST" action="/oauth/{app.id}/logout" class="p-0">
+							<button class="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5">
+								<span class="icon-[ph--sign-out-duotone] size-4 text-error"></span> Log out
+							</button>
+						</form>
+					</li>
+				</ul>
+			</details>
+		{:else if user === null}
+			<a href="/oauth/{app.id}/login" rel="external" class="btn btn-ghost">
+				<span class="icon-[ph--sign-in-duotone] size-5"></span> Log in
+			</a>
+		{/if}
 	</div>
 </header>
