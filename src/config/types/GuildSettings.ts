@@ -33,7 +33,6 @@ export interface GuildSettings {
 	disabledChannels: string[];
 	disabledCommands: string[];
 	disabledCommandsChannels: DisabledCommandChannel[];
-	disableNaturalPrefix: boolean;
 	eventsBanAdd: boolean;
 	eventsBanRemove: boolean;
 	eventsIncludeBots: boolean;
@@ -58,7 +57,6 @@ export interface GuildSettings {
 	noMentionSpamTimePeriod: number;
 	permissionsRoles: PermissionsNode[];
 	permissionsUsers: PermissionsNode[];
-	prefix: string;
 	reactionRoles: ReactionRole[];
 	rolesAdmin: string[];
 	rolesInitial: string | null;
