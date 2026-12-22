@@ -1255,8 +1255,6 @@ COPIED INTO THIS SOURCE CODE BECAUSE NEXTJS DOES SOME FUNKY STUFF WITH REMOVING 
 	padding-right: 3px;
 }
 
-@import url('https://fonts.googleapis.com/css?family=Roboto:400,500,700');
-
 /* New Whitney fonts to match rebrading */
 @font-face {
 	font-family: 'Whitney';
