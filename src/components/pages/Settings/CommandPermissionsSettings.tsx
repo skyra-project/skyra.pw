@@ -20,17 +20,6 @@ const MaximumCommandPermissions = 100;
 
 const getKey = (proposal: CommandPermissionProposal) => `${proposal.command}:${proposal.id}`;
 
-/** Whether or not allowing this lets in members who are denied some other way. */
-const opensDenied = (proposal: CommandPermissionProposal) => proposal.permission === true && proposal.overlaps.length > 0;
-
-/** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
-const needsDecision = (proposal: CommandPermissionProposal) => proposal.permission === null || proposal.conflict !== null || opensDenied(proposal);
-
-const getDefaultChoice = (proposal: CommandPermissionProposal): Choice => {
-	if (needsDecision(proposal)) return 'keep';
-	return proposal.permission ? 'allow' : 'deny';
-};
-
 const getErrorText = (status: number | undefined) => {
 	switch (status) {
 		case 403:
@@ -101,10 +90,32 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	const getTargetName = ({ id, type }: CommandPermissionProposal) =>
 		type === 1 ? getRoleName(id) : preview?.users.find((user) => user.id === id)?.name ?? id;
 
-	const getChoice = (proposal: CommandPermissionProposal) => choices[getKey(proposal)] ?? getDefaultChoice(proposal);
+	const proposals = preview?.proposals ?? [];
+
+	const getChoice = (proposal: CommandPermissionProposal): Choice => {
+		const choice = choices[getKey(proposal)];
+		if (choice) return choice;
+		if (needsDecision(proposal)) return 'keep';
+		return proposal.permission ? 'allow' : 'deny';
+	};
+
+	/** Gets the proposal's overlaps, except for the users who are getting their own permission, as it wins over their roles'. */
+	const getOverlaps = ({ command, overlaps }: CommandPermissionProposal) =>
+		overlaps.filter((id) => {
+			const own = proposals.find((proposal) => proposal.type === 2 && proposal.command === command && proposal.id === id);
+			return !own || getChoice(own) === 'keep';
+		});
+
+	/** Whether or not allowing this lets in members who are denied some other way. */
+	const opensDenied = (proposal: CommandPermissionProposal) => proposal.permission === true && getOverlaps(proposal).length > 0;
+
+	/** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
+	const needsDecision = (proposal: CommandPermissionProposal): boolean =>
+		proposal.permission === null || proposal.conflict !== null || opensDenied(proposal);
 
 	const getReasons = (proposal: CommandPermissionProposal) => {
-		const { conflict, current, overlaps, permission, subcommands } = proposal;
+		const { conflict, current, permission, subcommands } = proposal;
+		const overlaps = getOverlaps(proposal);
 		const target = getTargetName(proposal);
 		const wanted = permission ? 'allows' : 'denies';
 		const reasons: string[] = [];
@@ -216,7 +227,6 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		);
 	};
 
-	const proposals = preview?.proposals ?? [];
 	const decisions = proposals.filter(needsDecision);
 	// The same reason can apply to most commands, such as when a role can't use any of them, so it's asked once:
 	const conflicts = new Map<string, CommandPermissionProposal[]>();
