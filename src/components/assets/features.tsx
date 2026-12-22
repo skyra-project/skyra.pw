@@ -13,7 +13,6 @@ import {
 	DiscordMessage,
 	DiscordMessages
 } from '@skyra/discord-components-react';
-import { Twemoji } from 'react-emoji-render';
 
 const heavyRightPointingArrow = '\u276F';
 
@@ -139,7 +138,14 @@ export default [
 									Inner Focus, <i>Multiscale</i>
 								</DiscordEmbedField>
 								<DiscordEmbedField fieldTitle="Gender Ratio" inline inlineIndex={3}>
-									<Twemoji text="50% ♂️ | 50% ♀️" />
+									50%{' '}
+									<span role="img" aria-label="male">
+										♂️
+									</span>{' '}
+									| 50%{' '}
+									<span role="img" aria-label="female">
+										♀️
+									</span>
 								</DiscordEmbedField>
 								<DiscordEmbedField fieldTitle="Evolutionary line">
 									<code>Dratini</code> → <code>Dragonair</code> (30) → <strong>Dragonite (55)</strong>

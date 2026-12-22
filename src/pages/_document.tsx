@@ -7,8 +7,6 @@ export default class extends Document {
 		return (
 			<Html lang="en">
 				<Head>
-					<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" />
-					<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
 					{/* Inject MUI styles first to match with the prepend: true configuration. */}
 					{(this.props as any).emotionStyleTags}
 				</Head>
