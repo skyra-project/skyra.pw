@@ -347,7 +347,7 @@ export const pages: readonly Page[] = [
 		id: 'automod',
 		title: 'Automod',
 		icon: 'icon-[ph--robot-duotone]',
-		description: 'Skyra can act on her own on messages and reactions. Each filter has its own page.',
+		description: 'Skyra can act on her own on messages, reactions and names. Each filter has its own page.',
 		sections: [
 			{
 				title: 'Exceptions',
@@ -357,6 +357,26 @@ export const pages: readonly Page[] = [
 						type: 'channels',
 						label: 'Ignored channels',
 						description: 'No filter works in these channels.'
+					}
+				]
+			},
+			{
+				title: 'Names of new members',
+				description:
+					'Skyra gives a nickname to those who join with one of these names, unless they are bots or already have one. She needs the Manage Nicknames permission.',
+				fields: [
+					{
+						key: 'namesDehoist',
+						type: 'toggle',
+						label: 'Move down names with symbols',
+						description: 'Those that start with one, such as !, go from the top of the member list to the bottom.'
+					},
+					{
+						key: 'namesClean',
+						type: 'toggle',
+						label: 'Make names readable',
+						description:
+							'Turns decorative letters into normal ones, so 𝓜𝓸𝓼𝓼 becomes Moss, and removes invisible characters. Other alphabets, accents and emojis stay.'
 					}
 				]
 			}
