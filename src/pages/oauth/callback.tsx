@@ -68,7 +68,8 @@ const OauthCallback: NextPage = () => {
 	return (
 		<>
 			<NextSeo title="OAUTH Callback" nofollow noindex robotsProps={robotBlockingPageProps} />
-			<GeneralPage loading={loading} />
+			{/* Syncing could sign the user out before the command permissions they came back with are applied: */}
+			<GeneralPage loading={loading} sync={false} />
 		</>
 	);
 };

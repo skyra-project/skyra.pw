@@ -13,19 +13,21 @@ import ScrollToTopButton from './ScrollToTopButton';
 
 export interface GeneralPageProps {
 	loading?: boolean;
+	/** Whether or not to refresh the user's data, which signs them out if Discord no longer accepts their login. */
+	sync?: boolean;
 	containerProps?: BoxProps;
 	children?: ReactNode;
 }
 
-const GeneralPage: FC<GeneralPageProps> = ({ children, loading = false, containerProps }) => {
+const GeneralPage: FC<GeneralPageProps> = ({ children, loading = false, sync = true, containerProps }) => {
 	const router = useRouter();
 	const authenticated = useAuthenticated();
 	const writeAuthenticated = setAuthenticated();
 	const setPack = mergeDiscordPack();
 
 	useEffect(() => {
-		syncUser(authenticated, setPack, writeAuthenticated, router.push);
-	}, [authenticated, router.push, setPack, writeAuthenticated]);
+		if (sync) syncUser(authenticated, setPack, writeAuthenticated, router.push);
+	}, [sync, authenticated, router.push, setPack, writeAuthenticated]);
 
 	return (
 		<>

@@ -141,9 +141,12 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		return reasons;
 	};
 
-	const renderProposal = (proposal: CommandPermissionProposal, showTarget: boolean) => {
-		const name = getCommandName(proposal.command);
-		const target = getTargetName(proposal);
+	/** Renders a choice, which applies to all of the proposals. They must have the same target and current permission. */
+	const renderChoice = (title: string, reasons: string[], entries: CommandPermissionProposal[]) => {
+		const [{ current, id }] = entries;
+		const label = entries.length === 1 ? `${getCommandName(entries[0].command)} for ${getTargetName(entries[0])}` : title;
+		const choice = getChoice(entries[0]);
+		const value = entries.every((entry) => getChoice(entry) === choice) ? choice : '';
 		return (
 			<Box
 				sx={{
@@ -156,8 +159,8 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 				}}
 			>
 				<Box>
-					<Typography variant="body1">{showTarget ? `${name} for ${target}` : name}</Typography>
-					{getReasons(proposal).map((reason) => (
+					<Typography variant="body1">{title}</Typography>
+					{reasons.map((reason) => (
 						<Typography key={reason} variant="body2" color="textSecondary">
 							{reason}
 						</Typography>
@@ -166,29 +169,62 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 				<TextField
 					select
 					size="small"
-					value={getChoice(proposal)}
-					onChange={(event) => setChoices({ ...choices, [getKey(proposal)]: event.target.value as Choice })}
-					inputProps={{ 'aria-label': `${name} for ${target}` }}
+					value={value}
+					onChange={(event) =>
+						setChoices({ ...choices, ...Object.fromEntries(entries.map((entry) => [getKey(entry), event.target.value as Choice])) })
+					}
+					SelectProps={{ displayEmpty: true }}
+					inputProps={{ 'aria-label': label }}
 					sx={{ minWidth: 220, flexShrink: 0 }}
 				>
-					<MenuItem value="keep">{proposal.current === null ? "Don't change" : `Keep ${proposal.current ? 'allowed' : 'denied'}`}</MenuItem>
-					{proposal.current !== true && proposal.id !== guildId && <MenuItem value="allow">Allow</MenuItem>}
-					{proposal.current !== false && <MenuItem value="deny">Deny</MenuItem>}
+					{value === '' && (
+						<MenuItem value="" disabled>
+							Different for each
+						</MenuItem>
+					)}
+					<MenuItem value="keep">{current === null ? "Don't change" : `Keep ${current ? 'allowed' : 'denied'}`}</MenuItem>
+					{current !== true && id !== guildId && <MenuItem value="allow">Allow</MenuItem>}
+					{current !== false && <MenuItem value="deny">Deny</MenuItem>}
 				</TextField>
 			</Box>
 		);
 	};
 
-	const renderProposals = (proposals: CommandPermissionProposal[], showTarget: boolean) =>
-		proposals.map((proposal, index) => (
-			<Fragment key={getKey(proposal)}>
+	const renderCommands = (entries: CommandPermissionProposal[], getEntryReasons: (entry: CommandPermissionProposal) => string[]) =>
+		entries.map((entry, index) => (
+			<Fragment key={getKey(entry)}>
 				{index > 0 && <Divider />}
-				{renderProposal(proposal, showTarget)}
+				{renderChoice(getCommandName(entry.command), getEntryReasons(entry), [entry])}
 			</Fragment>
 		));
 
+	const renderConflict = (entries: CommandPermissionProposal[]) => {
+		const [entry] = entries;
+		const target = getTargetName(entry);
+		if (entries.length === 1) return renderChoice(`${getCommandName(entry.command)} for ${target}`, getReasons(entry), entries);
+
+		return (
+			<>
+				{renderChoice(`${entries.length} commands for ${target}`, getReasons(entry), entries)}
+				<Accordion TransitionProps={{ unmountOnExit: true }} sx={{ mb: 1.5 }}>
+					<AccordionSummary expandIcon={<ExpandMoreIcon />}>
+						<Typography variant="body2">{entries.map(({ command }) => getCommandName(command)).join(', ')}</Typography>
+					</AccordionSummary>
+					<AccordionDetails>{renderCommands(entries, () => [])}</AccordionDetails>
+				</Accordion>
+			</>
+		);
+	};
+
 	const proposals = preview?.proposals ?? [];
 	const decisions = proposals.filter(needsDecision);
+	// The same reason can apply to most commands, such as when a role can't use any of them, so it's asked once:
+	const conflicts = new Map<string, CommandPermissionProposal[]>();
+	for (const proposal of decisions) {
+		const key = JSON.stringify([proposal.id, proposal.current, proposal.permission, getReasons(proposal)]);
+		conflicts.set(key, [...(conflicts.get(key) ?? []), proposal]);
+	}
+
 	const groups = new Map<string, CommandPermissionProposal[]>();
 	for (const proposal of proposals) {
 		if (needsDecision(proposal)) continue;
@@ -237,6 +273,12 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 							)
 						);
 					})}
+					{results.length > 0 && (
+						<Alert severity="info">
+							Discord ended your sign-in to this site when Skyra gave the extra permission back. You can keep using this page, but
+							you&apos;ll soon have to sign in again.
+						</Alert>
+					)}
 					{preview && preview.missingPermissions.length > 0 && (
 						<Alert severity="warning">
 							Discord only lets members with both Manage Server and Manage Roles change this. You can look, but someone with those
@@ -291,7 +333,14 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 						These can&apos;t be copied exactly, or don&apos;t match what Discord has. They stay as they are in Discord unless you change
 						them here.
 					</Typography>
-					<Box mt={1}>{renderProposals(decisions, true)}</Box>
+					<Box mt={1}>
+						{[...conflicts].map(([key, entries], index) => (
+							<Fragment key={key}>
+								{index > 0 && <Divider />}
+								{renderConflict(entries)}
+							</Fragment>
+						))}
+					</Box>
 				</Section>
 			)}
 
@@ -311,7 +360,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 											'No changes'}
 									</Typography>
 								</AccordionSummary>
-								<AccordionDetails>{renderProposals(entries, false)}</AccordionDetails>
+								<AccordionDetails>{renderCommands(entries, getReasons)}</AccordionDetails>
 							</Accordion>
 						);
 					})}
@@ -323,14 +372,14 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 					<Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
 						{undecided > 0 && (
 							<Alert severity="info">
-								{undecided === 1 ? '1 conflict' : `${undecided} conflicts`} above will stay as in Discord. Choose Allow or Deny to
-								change that.
+								{undecided === 1 ? '1 permission' : `${undecided} permissions`} under Conflicts will stay as in Discord. Choose Allow
+								or Deny to change that.
 							</Alert>
 						)}
 						{opened > 0 && (
 							<Alert severity="warning">
-								{opened === 1 ? '1 of your choices lets' : `${opened} of your choices let`} members use a command they&apos;re denied
-								by another role or permission node.
+								{opened === 1 ? '1 of your choices lets' : `${opened} of your choices let`} in members who are denied that command
+								some other way.
 							</Alert>
 						)}
 						{full.length > 0 && (
@@ -351,7 +400,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 					</Button>
 					<Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
 						Discord will ask you to let Skyra edit command permissions. Skyra uses that once, for these changes, and gives it back right
-						after. You may have to sign in here again later.
+						after. Discord then ends your sign-in to this site, so you&apos;ll have to sign in again.
 					</Typography>
 				</Box>
 			)}
