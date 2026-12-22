@@ -92,7 +92,16 @@
 				{describedby}
 			/>
 		{:else if field.type === 'duration'}
-			<DurationInput id={field.key} value={value as number | null} none={field.none} {needed} {changed} {onchange} {describedby} />
+			<DurationInput
+				id={field.key}
+				value={value as number | null}
+				max={field.max}
+				none={field.none}
+				{needed}
+				{changed}
+				{onchange}
+				{describedby}
+			/>
 		{:else if field.type === 'number'}
 			<!-- Saved values can be over the limits, which must not prevent saving the others: -->
 			<label class="input w-full">

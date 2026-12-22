@@ -5,6 +5,8 @@ import { SKYRA_API_SECRET, SKYRA_API_URL } from '$app/env/private';
 /** Whether the website can use the internal routes of Skyra's API, which the dashboard needs. */
 export const hasDashboard = SKYRA_API_SECRET !== undefined;
 
+const UnavailableError = 'Skyra is not available right now, please try again in a few minutes';
+
 /** The reasons the API gave to reject new settings. */
 export class SettingsError extends Error {
 	public constructor(public readonly reasons: string[]) {
@@ -59,7 +61,7 @@ async function request<T>(userId: string, method: string, path: string, body?: u
 		if (response.ok) return (await response.json()) as T;
 	} catch (cause) {
 		console.error(`Failed to request ${method} ${path}:`, cause);
-		error(503, 'Skyra is not available right now, please try again in a few minutes');
+		error(503, UnavailableError);
 	}
 
 	if (response.status === 400) {
@@ -69,6 +71,8 @@ async function request<T>(userId: string, method: string, path: string, body?: u
 	if (response.status === 403) error(403, "You can't change Skyra's settings in this server");
 	if (response.status === 404) error(404, 'Skyra is not in this server');
 	if (response.status === 429) error(429, 'You are going too fast, please wait a few seconds');
+	// Skyra is starting:
+	if (response.status === 503) error(503, UnavailableError);
 
 	console.error(`Skyra answered ${method} ${path} with ${response.status}: ${await response.text()}`);
 	error(502, 'Skyra could not answer, please try again in a few minutes');

@@ -8,12 +8,13 @@
 </script>
 
 <script lang="ts">
-	import { MaxDuration } from '#lib/dashboard/pages.ts';
 	import { isTimeoutDuration, TimeoutDurationError } from '#lib/dashboard/values.ts';
 
 	interface Props {
 		id: string;
 		value: number | null;
+		/** The longest it can be, in milliseconds. */
+		max: number;
 		/** The label for no duration, if it can be left out. */
 		none?: string;
 		/** Whether it is for a mute or a timeout, which need a duration. */
@@ -24,7 +25,7 @@
 		describedby?: string;
 	}
 
-	const { id, value, none, needed, changed, onchange, describedby }: Props = $props();
+	const { id, value, max, none, needed, changed, onchange, describedby }: Props = $props();
 
 	let chosen = $state<number>();
 
@@ -37,7 +38,7 @@
 	function setUnit(next: number) {
 		const current = amount;
 		chosen = next;
-		if (current !== null) onchange(Math.min(Math.round(current * next), MaxDuration));
+		if (current !== null) onchange(Math.min(Math.round(current * next), max));
 	}
 </script>
 
@@ -48,7 +49,7 @@
 			type="number"
 			class={['input join-item w-full', problem && 'input-error']}
 			min="0"
-			max={Math.floor(MaxDuration / unit)}
+			max={Math.floor(max / unit)}
 			step="any"
 			required={none === undefined}
 			placeholder={needed ? 'Choose a duration' : none}

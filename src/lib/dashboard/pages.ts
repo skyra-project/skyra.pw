@@ -12,6 +12,8 @@ export type Field = BaseField &
 		| { type: 'number'; min: number; max: number; unit?: string }
 		| {
 				type: 'duration';
+				/** The longest it can be, in milliseconds. */
+				max: number;
 				/** The label for no duration, if it can be left out. */
 				none?: string;
 				/** The setting with the punishment that lasts this long. Mutes and timeouts do need a duration. */
@@ -39,13 +41,12 @@ export interface Page {
 	sections: readonly Section[];
 }
 
-/** The longest duration Skyra accepts, 5 years, in milliseconds. */
-export const MaxDuration = 5 * 365 * 24 * 60 * 60 * 1000;
+const Day = 24 * 60 * 60 * 1000;
 
 export const HardAction = { None: 0, Warning: 1, Kick: 2, Mute: 3, Softban: 4, Ban: 5, Timeout: 6 } as const;
 
 /** The durations a mute or a timeout can have, from 5 seconds to 28 days, in milliseconds. */
-export const TimeoutDuration = { Minimum: 5000, Maximum: 28 * 24 * 60 * 60 * 1000 } as const;
+export const TimeoutDuration = { Minimum: 5000, Maximum: 28 * Day } as const;
 
 interface FilterOptions {
 	id: string;
@@ -105,6 +106,7 @@ function makeFilter({ id, title, icon, description, prefix, fields = [], remove 
 						type: 'duration',
 						label: 'Duration',
 						description: 'Mutes and timeouts need one, from 5 seconds to 28 days. Warnings and bans can be permanent.',
+						max: 5 * 365 * Day,
 						none: 'Permanent',
 						punishment: `${prefix}HardAction`
 					},
@@ -120,7 +122,9 @@ function makeFilter({ id, title, icon, description, prefix, fields = [], remove 
 						key: `${prefix}ThresholdDuration`,
 						type: 'duration',
 						label: 'Time to forget a match',
-						description: 'Older matches do not count towards the punishment.'
+						description: 'Older matches do not count towards the punishment.',
+						// Skyra stores it as a 32-bit integer, which fits almost 25 days:
+						max: 24 * Day
 					}
 				]
 			},

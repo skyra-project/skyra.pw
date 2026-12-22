@@ -1,4 +1,4 @@
-import { getFields, HardAction, MaxDuration, TimeoutDuration, type Field, type Page, type TextKind } from './pages.ts';
+import { getFields, HardAction, TimeoutDuration, type Field, type Page, type TextKind } from './pages.ts';
 import type { Settings } from './types.ts';
 
 const SnowflakePattern = /^\d{17,20}$/;
@@ -24,7 +24,7 @@ export function isValidValue(field: Field, value: unknown): boolean {
 		case 'number':
 			return isInteger(value, field.min, field.max);
 		case 'duration':
-			return (value === null && field.none !== undefined) || isInteger(value, 0, MaxDuration);
+			return (value === null && field.none !== undefined) || isInteger(value, 0, field.max);
 		case 'choice':
 			return field.choices.some(([choice]) => choice === value);
 		case 'flags':
