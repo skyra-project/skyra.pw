@@ -2,7 +2,6 @@ export const Tiles = {
 	Empty: '0',
 	Wall: '#',
 	Player: 'P',
-	PlayerTarget: 'X',
 	Box: 'B',
 	BoxTarget: 'Z',
 	Floor: ' ',
@@ -15,7 +14,6 @@ export const TileNames: Record<Tile, string> = {
 	[Tiles.Empty]: 'Empty',
 	[Tiles.Wall]: 'Wall',
 	[Tiles.Player]: 'Player',
-	[Tiles.PlayerTarget]: 'Player (on target)',
 	[Tiles.Box]: 'Box',
 	[Tiles.BoxTarget]: 'Box (on target)',
 	[Tiles.Floor]: 'Floor',
@@ -24,6 +22,12 @@ export const TileNames: Record<Tile, string> = {
 
 export const MinSize = 4;
 export const MaxSize = 10;
+
+/** Artiel's retry button holds the code in its ID, which can have 100 characters, 14 of them taken. */
+const MaxCodeLength = 86;
+
+/** Discord allows 2,000 characters per message. The rest is for the text Artiel adds when the player wins. */
+const MaxMessageLength = 1850;
 
 export const DefaultLevel = '00#####.###   #.#TPB  #.### BT#.#T##B #.# # T ##.#B ZBBT#.#   T  #.########';
 
@@ -36,7 +40,7 @@ export function parseLevel(code: string): Tile[][] {
 
 /** Gets why a code cannot be parsed into a level, or `null` if it can. */
 export function getCodeError(code: string): string | null {
-	if (!/^[0#PXBZT. ]+$/.test(code)) return 'The code has characters that are not part of a level';
+	if (!/^[0#PBZT. ]+$/.test(code)) return 'The code has characters that are not part of a level';
 
 	const lines = code.split('.');
 	const width = Math.max(...lines.map((line) => line.length));
@@ -55,14 +59,21 @@ export function resizeLevel(rows: readonly (readonly Tile[])[], width: number, h
 	return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => rows[y]?.[x] ?? Tiles.Empty));
 }
 
+/** Gets the length of the message Artiel draws a level with, where each tile is a custom emoji. */
+function getMessageLength(code: string): number {
+	const targets = code.replaceAll(/[^TZ]/g, '').length;
+	const newLines = code.replaceAll(/[^.]/g, '').length;
+	return (code.length - newLines) * '<:skw:1231690589737582602>'.length + targets + newLines;
+}
+
 /** Gets the reasons a level cannot be played, which is empty if it can. */
 export function getLevelErrors(rows: readonly (readonly Tile[])[]): string[] {
 	const tiles = rows.flat();
 	const count = (...kinds: Tile[]) => tiles.filter((tile) => kinds.includes(tile)).length;
 
 	const boxes = count(Tiles.Box, Tiles.BoxTarget);
-	const targets = count(Tiles.BoxTarget, Tiles.FloorTarget, Tiles.PlayerTarget);
-	const players = count(Tiles.Player, Tiles.PlayerTarget);
+	const targets = count(Tiles.BoxTarget, Tiles.FloorTarget);
+	const players = count(Tiles.Player);
 
 	const errors: string[] = [];
 	if (boxes === 0) errors.push('You must place at least one box');
@@ -71,5 +82,10 @@ export function getLevelErrors(rows: readonly (readonly Tile[])[]): string[] {
 	if (players === 0) errors.push('You must place the player');
 	if (players > 1) errors.push('You cannot have more than one player');
 	if (rows.length === MinSize && rows[0]?.length === MinSize) errors.push('The board must be at least 4x5 or 5x4');
+
+	const code = serializeLevel(rows);
+	if (code.length > MaxCodeLength || getMessageLength(code) > MaxMessageLength) {
+		errors.push('The board is too big for Discord, make it smaller or leave more tiles empty at the end of the rows');
+	}
 	return errors;
 }

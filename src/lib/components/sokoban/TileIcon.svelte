@@ -7,8 +7,6 @@
 
 	const isBox = $derived(tile === Tiles.Box || tile === Tiles.BoxTarget);
 	const isFloor = $derived(!isBox && tile !== Tiles.Empty && tile !== Tiles.Wall);
-	const isPlayer = $derived(tile === Tiles.Player || tile === Tiles.PlayerTarget);
-	const isTarget = $derived(tile === Tiles.FloorTarget || tile === Tiles.PlayerTarget);
 
 	const colors = $derived(
 		tile === Tiles.BoxTarget
@@ -38,7 +36,7 @@
 		</pattern>
 		<rect width="256" height="256" fill="#f3f3f3" />
 		<rect width="256" height="256" fill="url(#{id}-floor)" />
-		{#if isTarget}
+		{#if tile === Tiles.FloorTarget}
 			<path
 				fill="#3998d5"
 				stroke="#3998d5"
@@ -47,8 +45,7 @@
 				stroke-linecap="round"
 				d="M35 128h65l-30-30v60l30-30M221 128h-65l30-30v60l-30-30M128 35v65l-30-30h60l-30 30M128 221v-65l-30 30h60l-30-30"
 			/>
-		{/if}
-		{#if isPlayer}
+		{:else if tile === Tiles.Player}
 			<circle fill="#b84682" cx="128" cy="70" r="45" />
 			<path fill="#b84682" d="M78 127q-30 0-30 30C48 225 110 225 128 225C146 225 208 225 208 157q0-30-30-30" />
 		{/if}

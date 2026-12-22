@@ -37,7 +37,7 @@
 						{#snippet summary()}
 							<span class="font-mono font-bold break-all">{command.name}</span>
 							{#if command.access}
-								<span class="badge badge-soft badge-sm badge-warning">{command.access}</span>
+								<span class="badge badge-sm badge-warning">{command.access}</span>
 							{/if}
 							<span class="w-full text-base-content/80">{command.description}</span>
 						{/snippet}
