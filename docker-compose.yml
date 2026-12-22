@@ -5,6 +5,7 @@ services:
     container_name: skyra.pw
     restart: 'no'
     environment:
+      ORIGIN: 'https://skyra.pw'
       SKYRA_API_URL: 'https://api.skyra.pw'
       SESSION_SECRET: '${SESSION_SECRET:-}'
       SKYRA_CLIENT_SECRET: '${SKYRA_CLIENT_SECRET:-}'

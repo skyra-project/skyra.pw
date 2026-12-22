@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - beta
     paths:
       - 'src/**'
       - '.github/workflows/continuous-delivery.yml'
@@ -36,4 +37,4 @@ jobs:
           context: .
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          tags: ghcr.io/skyra-project/skyra.pw:latest
+          tags: ghcr.io/skyra-project/skyra.pw:${{ github.ref_name == 'main' && 'latest' || 'beta' }}

@@ -14,6 +14,7 @@ export const variables = defineEnvVars({
 		}
 	},
 	SKYRA_CLIENT_ID: {
+		public: true,
 		description: "The ID of Skyra's Discord application",
 		schema: (value) => value || '266624760782258186'
 	},

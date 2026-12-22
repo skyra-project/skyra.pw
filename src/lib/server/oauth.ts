@@ -1,7 +1,8 @@
 import { apps, type App, type AppId } from '#lib/apps.ts';
 import type { User } from '#lib/user.ts';
 import { error } from '@sveltejs/kit';
-import { SKYRA_CLIENT_ID, SKYRA_CLIENT_SECRET } from '$app/env/private';
+import { SKYRA_CLIENT_SECRET } from '$app/env/private';
+import { SKYRA_CLIENT_ID } from '$app/env/public';
 import { hasSessions } from './session.ts';
 
 const DiscordApi = 'https://discord.com/api/v10';
