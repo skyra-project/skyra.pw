@@ -11,8 +11,10 @@ const TagLength = 16;
 /** How long a session lasts, in seconds. */
 const MaxAge = 60 * 60 * 24 * 7;
 
-interface Session {
+export interface Session {
 	user: User;
+	/** The user's Discord token, only kept for the apps that have a dashboard. */
+	token: string | null;
 	expiresAt: number;
 }
 
@@ -26,18 +28,18 @@ function getCookieName(app: AppId) {
 	return `${app}-auth`;
 }
 
-export function getSessionUser(cookies: Cookies, app: AppId): User | null {
+export function getSession(cookies: Cookies, app: AppId): Session | null {
 	const name = getCookieName(app);
 	const value = cookies.get(name);
 	if (!value) return null;
 
 	const session = decrypt(value, name);
-	return session && session.expiresAt > Date.now() ? session.user : null;
+	return session && session.expiresAt > Date.now() ? session : null;
 }
 
-export function setSessionUser(cookies: Cookies, app: AppId, user: User) {
+export function setSession(cookies: Cookies, app: AppId, session: Omit<Session, 'expiresAt'>) {
 	const name = getCookieName(app);
-	const value = encrypt({ user, expiresAt: Date.now() + MaxAge * 1000 }, name);
+	const value = encrypt({ ...session, expiresAt: Date.now() + MaxAge * 1000 }, name);
 	cookies.set(name, value, { path: '/', maxAge: MaxAge, httpOnly: true, sameSite: 'lax' });
 }
 

@@ -1,0 +1,44 @@
+<script lang="ts" module>
+	export interface Option {
+		id: string;
+		label: string;
+	}
+
+	export interface OptionGroup {
+		/** The label of the group, if there is more than one. */
+		label?: string;
+		options: Option[];
+	}
+</script>
+
+<script lang="ts">
+	interface Props {
+		id: string;
+		groups: readonly OptionGroup[];
+		value: string | null;
+		/** The label for no value. */
+		none: string;
+		onselect: (value: string | null) => void;
+		describedby?: string;
+	}
+
+	const { id, groups, value, none, onselect, describedby }: Props = $props();
+
+	const isKnown = $derived(value === null || groups.some((group) => group.options.some((option) => option.id === value)));
+</script>
+
+<select {id} class="select w-full" aria-describedby={describedby} bind:value={() => value ?? '', (selected) => onselect(selected || null)}>
+	<option value="">{none}</option>
+	{#if !isKnown}
+		<option {value}>Deleted ({value})</option>
+	{/if}
+	{#each groups as group (group.label)}
+		{#if group.label === undefined}
+			{#each group.options as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
+		{:else}
+			<optgroup label={group.label}>
+				{#each group.options as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
+			</optgroup>
+		{/if}
+	{/each}
+</select>

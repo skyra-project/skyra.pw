@@ -1,0 +1,19 @@
+import { getAccess } from '#lib/server/api.ts';
+import { requireUser } from '#lib/server/dashboard.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ cookies, url }) => {
+	const user = await requireUser(cookies, url.pathname);
+	const access = await getAccess(
+		user.id,
+		user.guilds.map((guild) => guild.id)
+	);
+
+	const canManage = new Map(access.map((entry) => [entry.id, entry.canManage]));
+	const guilds = user.guilds
+		.map(({ id, name, icon, manageable }) => ({ id, name, icon, manageable, hasSkyra: canManage.has(id) }))
+		.filter((guild) => (guild.hasSkyra ? canManage.get(guild.id) : guild.manageable))
+		.map(({ id, name, icon, hasSkyra }) => ({ id, name, icon, hasSkyra }))
+		.sort((a, b) => Number(b.hasSkyra) - Number(a.hasSkyra) || a.name.localeCompare(b.name));
+	return { guilds };
+};

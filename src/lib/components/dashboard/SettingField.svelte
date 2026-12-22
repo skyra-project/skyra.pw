@@ -1,0 +1,107 @@
+<script lang="ts">
+	import type { Field } from '#lib/dashboard/pages.ts';
+	import type { Guild, Language } from '#lib/dashboard/types.ts';
+	import DurationInput from './DurationInput.svelte';
+	import EmojiList from './EmojiList.svelte';
+	import EntityList from './EntityList.svelte';
+	import EntitySelect from './EntitySelect.svelte';
+	import { getChannelGroups, getRoleGroups } from './options.ts';
+	import TextList from './TextList.svelte';
+
+	interface Props {
+		field: Field;
+		value: unknown;
+		guild: Guild;
+		languages: readonly Language[];
+		onchange: (value: unknown) => void;
+	}
+
+	const { field, value, guild, languages, onchange }: Props = $props();
+
+	const describedby = $derived(field.description ? `${field.key}-description` : undefined);
+	const list = $derived((value ?? []) as string[]);
+</script>
+
+{#snippet description()}
+	{#if field.description}<span id={describedby} class="block text-sm text-base-content/70">{field.description}</span>{/if}
+{/snippet}
+
+{#if field.type === 'toggle'}
+	<label class="flex cursor-pointer items-center justify-between gap-4 py-3">
+		<span><span class="font-medium">{field.label}</span>{@render description()}</span>
+		<input type="checkbox" class="toggle toggle-primary" checked={value === true} onchange={(event) => onchange(event.currentTarget.checked)} />
+	</label>
+{:else if field.type === 'flags'}
+	<fieldset class="py-3">
+		<legend class="float-left mb-1 w-full font-medium">{field.label}</legend>
+		{#each field.flags as [bit, label] (bit)}
+			<label class="flex w-full cursor-pointer items-center gap-3 py-1">
+				<input
+					type="checkbox"
+					class="checkbox checkbox-sm checkbox-primary"
+					checked={(Number(value) & bit) !== 0}
+					onchange={(event) => onchange(event.currentTarget.checked ? Number(value) | bit : Number(value) & ~bit)}
+				/>
+				{label}
+			</label>
+		{/each}
+	</fieldset>
+{:else}
+	<div class="grid items-start gap-x-8 gap-y-2 py-3 md:grid-cols-2">
+		<div>
+			<label class="font-medium" for={field.key}>{field.label}</label>
+			{@render description()}
+		</div>
+		{#if field.type === 'channel'}
+			<EntitySelect
+				id={field.key}
+				groups={getChannelGroups(guild)}
+				value={value as string | null}
+				none="None"
+				onselect={onchange}
+				{describedby}
+			/>
+		{:else if field.type === 'role'}
+			<EntitySelect id={field.key} groups={getRoleGroups(guild)} value={value as string | null} none="None" onselect={onchange} {describedby} />
+		{:else if field.type === 'channels'}
+			<EntityList
+				id={field.key}
+				groups={getChannelGroups(guild, field.voice)}
+				values={list}
+				placeholder="Add a channel"
+				{onchange}
+				{describedby}
+			/>
+		{:else if field.type === 'roles'}
+			<EntityList id={field.key} groups={getRoleGroups(guild, true)} values={list} placeholder="Add a role" {onchange} {describedby} />
+		{:else if field.type === 'emojis'}
+			<EmojiList id={field.key} emojis={guild.emojis} values={list} {onchange} {describedby} />
+		{:else if field.type === 'texts'}
+			<TextList id={field.key} kind={field.kind} values={list} placeholder={field.placeholder} {onchange} {describedby} />
+		{:else if field.type === 'duration'}
+			<DurationInput id={field.key} value={value as number | null} none={field.none} {onchange} {describedby} />
+		{:else if field.type === 'number'}
+			<label class="input w-full">
+				<input
+					id={field.key}
+					type="number"
+					min={field.min}
+					max={field.max}
+					step="1"
+					required
+					aria-describedby={describedby}
+					bind:value={() => value as number | null, (next) => onchange(next)}
+				/>
+				{#if field.unit}<span class="label">{field.unit}</span>{/if}
+			</label>
+		{:else if field.type === 'choice'}
+			<select id={field.key} class="select w-full" aria-describedby={describedby} bind:value={() => value, (next) => onchange(next)}>
+				{#each field.choices as [choice, label] (choice)}<option value={choice}>{label}</option>{/each}
+			</select>
+		{:else if field.type === 'language'}
+			<select id={field.key} class="select w-full" aria-describedby={describedby} bind:value={() => value, (next) => onchange(next)}>
+				{#each languages as language (language.code)}<option value={language.code}>{language.name}</option>{/each}
+			</select>
+		{/if}
+	</div>
+{/if}

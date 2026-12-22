@@ -18,6 +18,9 @@ copy `.env.example` to `.env` and set `SKYRA_API_URL` to its address.
 Each app has its own login, and only Skyra's exists for now. It shows up when
 `SESSION_SECRET` and `SKYRA_CLIENT_SECRET` are set, as `.env.example` explains.
 
+The dashboard needs routes that Skyra's API does not have yet. `yarn dev:api`
+starts a stand-in for them, with made-up channels and roles.
+
 | Command          | Description                                              |
 | ---------------- | -------------------------------------------------------- |
 | `yarn build`     | Builds the website into `build/`, run with `yarn start`. |
@@ -30,13 +33,14 @@ Every push to `main` publishes the `latest` Docker image, and every push to
 `beta` publishes the `beta` one, which leaves the live website alone. The same
 image works for both, configured with these variables:
 
-| Variable              | Default                    |
-| --------------------- | -------------------------- |
-| `ORIGIN`              | `https://skyra.pw`         |
-| `SKYRA_API_URL`       | `https://api.skyra.pw`     |
-| `SKYRA_CLIENT_ID`     | Skyra's                    |
-| `SKYRA_CLIENT_SECRET` | None, so there is no login |
-| `SESSION_SECRET`      | None, so there is no login |
+| Variable              | Default                        |
+| --------------------- | ------------------------------ |
+| `ORIGIN`              | `https://skyra.pw`             |
+| `SKYRA_API_URL`       | `https://api.skyra.pw`         |
+| `SKYRA_API_SECRET`    | None, so there is no dashboard |
+| `SKYRA_CLIENT_ID`     | Skyra's                        |
+| `SKYRA_CLIENT_SECRET` | None, so there is no login     |
+| `SESSION_SECRET`      | None, so there is no login     |
 
 The Discord application needs `<ORIGIN>/oauth/skyra/callback` among its OAuth2
 redirects. Search engines are told to leave out every `ORIGIN` but the default

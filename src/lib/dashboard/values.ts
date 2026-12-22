@@ -1,0 +1,81 @@
+import { MaxDuration, type Field, type TextKind } from './pages.ts';
+
+const SnowflakePattern = /^\d{17,20}$/;
+const MaxListLength = 1000;
+
+/** Checks that a value has the shape its field takes. Skyra's API checks the rest, such as whether a role exists. */
+export function isValidValue(field: Field, value: unknown): boolean {
+	switch (field.type) {
+		case 'toggle':
+			return typeof value === 'boolean';
+		case 'language':
+			return typeof value === 'string' && /^[\w-]{2,12}$/.test(value);
+		case 'channel':
+		case 'role':
+			return value === null || isSnowflake(value);
+		case 'channels':
+		case 'roles':
+			return isList(value, isSnowflake);
+		case 'emojis':
+		case 'texts':
+			return isList(value, (entry) => typeof entry === 'string' && entry.length > 0 && entry.length <= 256);
+		case 'number':
+			return isInteger(value, field.min, field.max);
+		case 'duration':
+			return (value === null && field.none !== undefined) || isInteger(value, 0, MaxDuration);
+		case 'choice':
+			return field.choices.some(([choice]) => choice === value);
+		case 'flags':
+			return isInteger(value, 0, 0b111);
+	}
+}
+
+function isSnowflake(value: unknown): value is string {
+	return typeof value === 'string' && SnowflakePattern.test(value);
+}
+
+function isInteger(value: unknown, min: number, max: number) {
+	return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isList(value: unknown, check: (entry: unknown) => boolean) {
+	return Array.isArray(value) && value.length <= MaxListLength && new Set(value).size === value.length && value.every(check);
+}
+
+/** Turns what somebody wrote into an entry for a list, or `null` if it isn't valid. */
+export function parseText(kind: TextKind, text: string): string | null {
+	text = text.trim();
+	switch (kind) {
+		case 'word':
+			text = text.toLowerCase();
+			return text.length >= 2 && text.length <= 32 && !/^\**$/.test(text) ? text : null;
+		case 'website': {
+			const [, wildcard = '', address = ''] = /^(\*\.)?(?:https?:\/\/)?(.*)$/i.exec(text)!;
+			const hostname = URL.parse(`https://${address}`)?.hostname;
+			return hostname && /^[^.*%]+(\.[^.*%]+)+$/.test(hostname) ? wildcard + hostname : null;
+		}
+		case 'invite':
+			return /^(?:(?:https?:\/\/)?(?:discord\.gg|discord(?:app)?\.com\/invite)\/)?([\w-]{2,100})\/?$/i.exec(text)?.[1] ?? null;
+		case 'server':
+			return isSnowflake(text) ? text : null;
+	}
+}
+
+export const TextErrors: Record<TextKind, string> = {
+	word: 'A word needs between 2 and 32 characters',
+	website: 'This is not the address of a website',
+	invite: 'This is not an invite',
+	server: "A server's ID is a number with at least 17 digits"
+};
+
+/** Turns an emoji into what Skyra stores for it, or `null` if it isn't one. */
+export function parseEmoji(text: string): string | null {
+	text = text.trim();
+	// Some systems leave out the character that asks for an emoji's color:
+	const emoji = [text, `${text}\uFE0F`].find((value) => /^\p{RGI_Emoji}$/v.test(value));
+	return emoji ? encodeURIComponent(emoji) : null;
+}
+
+export function makeCustomEmoji(emoji: { id: string; animated: boolean }) {
+	return `${emoji.animated ? 'a' : 's'}${emoji.id}`;
+}

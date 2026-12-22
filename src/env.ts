@@ -5,6 +5,10 @@ export const variables = defineEnvVars({
 		description: "The base URL of Skyra's API",
 		schema: (value) => new URL(value || 'https://api.skyra.pw').origin
 	},
+	SKYRA_API_SECRET: {
+		description: "The secret Skyra's API identifies this website with. Without it, there is no dashboard",
+		schema: (value) => value || undefined
+	},
 	SESSION_SECRET: {
 		description: 'The secret that encrypts the session cookies. Without it, nobody can log in',
 		schema: (value) => {

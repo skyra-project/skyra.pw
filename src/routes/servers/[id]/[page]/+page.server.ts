@@ -1,0 +1,48 @@
+import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
+import { isValidValue } from '#lib/dashboard/values.ts';
+import { SettingsError, updateSettings } from '#lib/server/api.ts';
+import { requireUser } from '#lib/server/dashboard.ts';
+import { pickSettings } from '#lib/server/settings.ts';
+import { error, fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = ({ params }) => {
+	if (!getPage(params.page)) error(404, 'This page does not exist');
+};
+
+export const actions: Actions = {
+	default: async ({ params, cookies, request, url }) => {
+		const page = getPage(params.page) ?? error(404, 'This page does not exist');
+		const user = await requireUser(cookies, url.pathname);
+		if (!user.guilds.some((guild) => guild.id === params.id)) error(404, 'You are not in this server');
+
+		const changes = parseChanges(getFields(page), (await request.formData()).get('changes'));
+		if (!changes) return fail(400, { errors: ['These settings are not valid'] });
+
+		try {
+			return { settings: pickSettings(await updateSettings(user.id, params.id, changes)) };
+		} catch (cause) {
+			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons });
+			throw cause;
+		}
+	}
+};
+
+function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null): [key: string, value: unknown][] | null {
+	if (typeof text !== 'string') return null;
+
+	let data: unknown;
+	try {
+		data = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+
+	const changes = Object.entries(data);
+	const valid = changes.every(([key, value]) => {
+		const field = fields.find((field) => field.key === key);
+		return field !== undefined && isValidValue(field, value);
+	});
+	return valid && changes.length > 0 ? changes : null;
+}

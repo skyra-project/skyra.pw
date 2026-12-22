@@ -1,6 +1,5 @@
-import { fetchUser, getLogin } from '#lib/server/oauth.ts';
-import { setSessionUser } from '#lib/server/session.ts';
-import type { User } from '#lib/user.ts';
+import { fetchSession, getLogin } from '#lib/server/oauth.ts';
+import { setSession, type Session } from '#lib/server/session.ts';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
@@ -16,14 +15,14 @@ export const load: PageServerLoad = async ({ params, url, cookies }) => {
 	const code = url.searchParams.get('code');
 	if (!code) redirect(302, returnPath);
 
-	let user: User;
+	let session: Omit<Session, 'expiresAt'>;
 	try {
-		user = await fetchUser(login, url.origin, code);
+		session = await fetchSession(login, url.origin, code);
 	} catch (cause) {
 		console.error(`Failed to log in to ${login.app.name}:`, cause);
 		error(502, 'Discord could not log you in, please try again');
 	}
 
-	setSessionUser(cookies, login.app.id, user);
+	setSession(cookies, login.app.id, session);
 	redirect(302, returnPath);
 };
