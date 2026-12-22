@@ -29,7 +29,7 @@ export default [
 			<Paper elevation={1}>
 				<DiscordMessages>
 					<DiscordMessage profile="favna">
-						Skyra, mute <DiscordMention>Kyra</DiscordMention> 10m Spamming.
+						<DiscordMention>Skyra</DiscordMention> mute <DiscordMention>Kyra</DiscordMention> 10m Spamming.
 					</DiscordMessage>
 					<DiscordMessage profile="skyra">
 						<DiscordEmbed slot="embeds" color="#FFD54F" authorImage="/avatars/favna.gif" authorName="Favna#0001">
@@ -60,7 +60,9 @@ export default [
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="kyra">Skyra, markov</DiscordMessage>
+					<DiscordMessage profile="kyra">
+						<DiscordMention>Skyra</DiscordMention> markov
+					</DiscordMessage>
 					<DiscordMessage profile="skyra">
 						<DiscordEmbed slot="embeds" color="#FF9D01">
 							<DiscordEmbedDescription slot="description">
@@ -84,7 +86,9 @@ export default [
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="kyra">Skyra, youtube Big Buck Bunny</DiscordMessage>
+					<DiscordMessage profile="kyra">
+						<DiscordMention>Skyra</DiscordMention> youtube Big Buck Bunny
+					</DiscordMessage>
 					<DiscordMessage profile="skyra">
 						<DiscordEmbed
 							slot="embeds"
@@ -122,7 +126,9 @@ export default [
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="favna">Skyra, pokedex Dragonite</DiscordMessage>
+					<DiscordMessage profile="favna">
+						<DiscordMention>Skyra</DiscordMention> pokedex Dragonite
+					</DiscordMessage>
 					<DiscordMessage profile="skyra">
 						<DiscordEmbed
 							slot="embeds"
@@ -209,7 +215,9 @@ export default [
 		previewContent: (
 			<Paper elevation={1}>
 				<DiscordMessages>
-					<DiscordMessage profile="favna">Skyra, anime Pokemon</DiscordMessage>
+					<DiscordMessage profile="favna">
+						<DiscordMention>Skyra</DiscordMention> anime Pokemon
+					</DiscordMessage>
 					<DiscordMessage profile="skyra">
 						<DiscordEmbed
 							slot="embeds"

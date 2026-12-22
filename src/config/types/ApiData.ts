@@ -186,6 +186,9 @@ export interface FlattenedCommand {
 
 	name: string;
 
+	/** The name of the slash command, which may differ from `name`. */
+	slashName?: string | null;
+
 	permissionLevel: number;
 
 	preconditions: Preconditions;
