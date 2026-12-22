@@ -4,8 +4,8 @@ import { Marked } from 'marked';
 export interface Command {
 	name: string;
 	description: string;
-	/** The access the command requires by default, or `null` if everyone can use it. */
-	access: 'Moderators' | 'Administrators' | null;
+	/** Who can use the command by default, or `null` if everyone can. */
+	access: string | null;
 	/** The sections with more information, in HTML. */
 	details: { title: string; html: string }[];
 }
@@ -28,8 +28,47 @@ interface ApiCommand {
 	name: string;
 	/** The slash command's name, or `null` if there is none. Older versions of the API don't send it. */
 	slashName?: string | null;
+	/** Discord's default permissions for the slash command, or `null` if everyone can use it. Older versions of the API don't send it. */
+	slashPermissions?: string | null;
+	/** Older versions of the API don't send it. */
+	slashOptions?: SlashOption[];
+	/** The access the message command requires. */
 	permissionLevel: number;
 }
+
+interface SlashOption {
+	/** Discord's option type. */
+	type: number;
+	name: string;
+	description: string;
+	required: boolean;
+	/** The names of the values the option takes, if they are limited. */
+	choices?: string[];
+	/** The options of a subcommand, or the subcommands of a group. */
+	options?: SlashOption[];
+}
+
+const OptionType = { Subcommand: 1, SubcommandGroup: 2 } as const;
+
+/** The names Discord gives to the permissions commands require, by their bit. */
+const PermissionNames: Record<number, string> = {
+	1: 'Kick Members',
+	2: 'Ban Members',
+	3: 'Administrator',
+	4: 'Manage Channels',
+	5: 'Manage Server',
+	7: 'View Audit Log',
+	13: 'Manage Messages',
+	22: 'Mute Members',
+	23: 'Deafen Members',
+	24: 'Move Members',
+	27: 'Manage Nicknames',
+	28: 'Manage Roles',
+	29: 'Manage Webhooks',
+	30: 'Manage Expressions',
+	34: 'Manage Threads',
+	40: 'Timeout Members'
+};
 
 // The texts come from translators, so HTML is escaped, links can only lead to websites, and images are left out:
 const markdown = new Marked({
@@ -86,20 +125,59 @@ async function fetchCommands(): Promise<CommandCategory[]> {
 }
 
 function transformCommand(command: ApiCommand): Command {
-	const help = command.extendedHelp;
+	const { extendedHelp: help, slashName, slashOptions } = command;
 	const details: Command['details'] = [];
-	// The API's usages and examples are left out because they are written for message commands.
 	if (help?.extendedHelp) details.push({ title: 'About', html: renderMarkdown(join(help.extendedHelp)) });
-	if (help?.explainedUsage?.length) details.push({ title: 'Options', html: renderMarkdown(renderList(help.explainedUsage)) });
-	if (help?.possibleFormats?.length) details.push({ title: 'Formats', html: renderMarkdown(renderList(help.possibleFormats)) });
+	if (slashName && slashOptions) {
+		details.push(...renderSlashOptions(`/${slashName}`, slashOptions));
+	} else {
+		// Older versions of the API only describe the message command. Its usages and examples would be misleading, so they are left out.
+		if (help?.explainedUsage?.length) details.push({ title: 'Options', html: renderMarkdown(renderList(help.explainedUsage)) });
+		if (help?.possibleFormats?.length) details.push({ title: 'Formats', html: renderMarkdown(renderList(help.possibleFormats)) });
+	}
 	if (help?.reminder) details.push({ title: 'Keep in mind', html: renderMarkdown(join(help.reminder)) });
 
 	return {
-		name: command.slashName ? `/${command.slashName}` : command.name,
+		name: slashName ? `/${slashName}` : command.name,
 		description: command.description,
-		access: command.permissionLevel >= 6 ? 'Administrators' : command.permissionLevel >= 5 ? 'Moderators' : null,
+		access: getAccess(command),
 		details
 	};
+}
+
+/** Gets who can use a command by default. Servers can change it for slash commands. */
+function getAccess({ slashName, slashPermissions, permissionLevel }: ApiCommand): string | null {
+	if (slashName && slashPermissions !== undefined) {
+		if (slashPermissions === null) return null;
+		const permissions = BigInt(slashPermissions);
+		const names = Object.entries(PermissionNames).filter(([bit]) => permissions & (1n << BigInt(bit)));
+		return names.length ? names.map(([, name]) => name).join(', ') : 'Administrators';
+	}
+	return permissionLevel >= 6 ? 'Administrators' : permissionLevel >= 5 ? 'Moderators' : null;
+}
+
+/** Makes a section for the options, or one for each subcommand if there are any. */
+function renderSlashOptions(name: string, options: readonly SlashOption[]): Command['details'] {
+	const subcommands = options.filter((option) => option.type === OptionType.Subcommand || option.type === OptionType.SubcommandGroup);
+	if (subcommands.length) {
+		return subcommands.flatMap((option) => {
+			const path = `${name} ${option.name}`;
+			if (option.type === OptionType.SubcommandGroup) return renderSlashOptions(path, option.options ?? []);
+			return { title: path, html: `<p>${escapeHtml(option.description)}</p>${renderOptionList(option.options ?? [])}` };
+		});
+	}
+	return options.length ? [{ title: 'Options', html: renderOptionList(options) }] : [];
+}
+
+function renderOptionList(options: readonly SlashOption[]): string {
+	if (!options.length) return '';
+
+	const items = options.map(({ name, description, required, choices }) => {
+		const optional = required ? '' : ' (optional)';
+		const list = choices?.length ? `<br>Choices: ${escapeHtml(choices.join(', '))}` : '';
+		return `<li><strong>${escapeHtml(name)}</strong>${optional}: ${escapeHtml(description)}${list}</li>`;
+	});
+	return `<ul>${items.join('')}</ul>`;
 }
 
 function join(text: string | string[]) {
