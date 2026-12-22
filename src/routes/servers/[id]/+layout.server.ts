@@ -28,7 +28,7 @@ function pickGuild({ id, name, icon, channels, roles, emojis }: Guild): Guild {
 		channels: channels
 			.filter((channel) => typeof channel.rawPosition === 'number')
 			.map(({ id, name, type, parentId, rawPosition }) => ({ id, name, type, parentId, rawPosition })),
-		roles: roles.map(({ id, name, color, rawPosition, managed }) => ({ id, name, color, rawPosition, managed })),
+		roles: roles.map(({ id, name, color, rawPosition, managed, assignable }) => ({ id, name, color, rawPosition, managed, assignable })),
 		emojis: emojis.map(({ id, name, animated }) => ({ id, name, animated }))
 	};
 }

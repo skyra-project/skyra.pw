@@ -66,7 +66,14 @@
 				{describedby}
 			/>
 		{:else if field.type === 'role'}
-			<EntitySelect id={field.key} groups={getRoleGroups(guild)} value={value as string | null} none="None" onselect={onchange} {describedby} />
+			<EntitySelect
+				id={field.key}
+				groups={getRoleGroups(guild, true)}
+				value={value as string | null}
+				none="None"
+				onselect={onchange}
+				{describedby}
+			/>
 		{:else if field.type === 'channels'}
 			<EntityList
 				id={field.key}
@@ -77,7 +84,7 @@
 				{describedby}
 			/>
 		{:else if field.type === 'roles'}
-			<EntityList id={field.key} groups={getRoleGroups(guild, true)} values={list} placeholder="Add a role" {onchange} {describedby} />
+			<EntityList id={field.key} groups={getRoleGroups(guild, field.given)} values={list} placeholder="Add a role" {onchange} {describedby} />
 		{:else if field.type === 'emojis'}
 			<EmojiList id={field.key} emojis={guild.emojis} values={list} {onchange} {describedby} />
 		{:else if field.type === 'texts'}

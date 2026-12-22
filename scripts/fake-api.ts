@@ -64,7 +64,14 @@ const makeChannel = (index: number, name: string, type: number, parent: number |
 	parentId: parent === null ? null : makeId(parent),
 	rawPosition: index
 });
-const makeRole = (index: number, name: string, managed = false) => ({ id: makeId(100 + index), name, color: 0, rawPosition: index, managed });
+const makeRole = (index: number, name: string, { managed = false, assignable = true } = {}) => ({
+	id: makeId(100 + index),
+	name,
+	color: 0,
+	rawPosition: index,
+	managed,
+	assignable
+});
 
 function getGuild(id: string) {
 	return {
@@ -83,12 +90,12 @@ function getGuild(id: string) {
 			makeChannel(8, 'message-logs', 0, 6)
 		],
 		roles: [
-			{ id, name: '@everyone', color: 0, rawPosition: 0, managed: false },
+			{ id, name: '@everyone', color: 0, rawPosition: 0, managed: false, assignable: false },
 			makeRole(1, 'Muted'),
 			makeRole(2, 'Members'),
-			makeRole(3, 'Skyra', true),
-			makeRole(4, 'Moderators'),
-			makeRole(5, 'Administrators')
+			makeRole(3, 'Skyra', { managed: true, assignable: false }),
+			makeRole(4, 'Moderators', { assignable: false }),
+			makeRole(5, 'Administrators', { assignable: false })
 		],
 		emojis: [{ id: makeId(200), name: 'skyra', animated: false }]
 	};

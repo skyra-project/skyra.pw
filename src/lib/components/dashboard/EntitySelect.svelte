@@ -7,6 +7,8 @@
 	export interface OptionGroup {
 		/** The label of the group, if there is more than one. */
 		label?: string;
+		/** Whether its options cannot be chosen. The current one stays if it is among them. */
+		disabled?: boolean;
 		options: Option[];
 	}
 </script>
@@ -43,7 +45,7 @@
 		{#if group.label === undefined}
 			{#each group.options as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
 		{:else}
-			<optgroup label={group.label}>
+			<optgroup label={group.label} disabled={group.disabled}>
 				{#each group.options as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
 			</optgroup>
 		{/if}

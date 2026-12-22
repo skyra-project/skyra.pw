@@ -1,4 +1,4 @@
-import type { Guild } from '#lib/dashboard/types.ts';
+import type { Guild, Role } from '#lib/dashboard/types.ts';
 import type { OptionGroup } from './EntitySelect.svelte';
 
 const ChannelType = { Text: 0, Voice: 2, Category: 4, Announcement: 5, Stage: 13 } as const;
@@ -21,12 +21,15 @@ export function getChannelGroups(guild: Guild, voice = false): OptionGroup[] {
 	].filter((group) => group.options.length > 0);
 }
 
-/** Gets the roles to pick from, from the highest to the lowest. */
-export function getRoleGroups(guild: Guild, includeManaged = false): OptionGroup[] {
-	const options = guild.roles
-		// The role with the server's ID is the one everyone has:
-		.filter((role) => role.id !== guild.id && (includeManaged || !role.managed))
-		.toSorted((a, b) => b.rawPosition - a.rawPosition)
-		.map((role) => ({ id: role.id, label: `@${role.name}` }));
-	return [{ options }];
+/** Gets the roles to pick from, from the highest to the lowest. If Skyra gives them, the ones that can't be given are apart. */
+export function getRoleGroups(guild: Guild, given = false): OptionGroup[] {
+	// The role with the server's ID is the one everyone has:
+	const roles = guild.roles.filter((role) => role.id !== guild.id).toSorted((a, b) => b.rawPosition - a.rawPosition);
+	const canGive = (role: Role) => !given || (role.assignable ?? !role.managed);
+	const getOptions = (roles: Role[]) => roles.map((role) => ({ id: role.id, label: `@${role.name}` }));
+
+	return [
+		{ options: getOptions(roles.filter(canGive)) },
+		{ label: "You or Skyra can't give these", disabled: true, options: getOptions(roles.filter((role) => !canGive(role))) }
+	].filter((group) => group.options.length > 0);
 }

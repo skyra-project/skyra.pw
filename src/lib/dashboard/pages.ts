@@ -7,7 +7,10 @@ interface BaseField {
 
 export type Field = BaseField &
 	(
-		| { type: 'toggle' | 'language' | 'channel' | 'role' | 'roles' | 'emojis' }
+		| { type: 'toggle' | 'language' | 'channel' | 'emojis' }
+		/** A role that Skyra gives. */
+		| { type: 'role' }
+		| { type: 'roles'; /** Whether Skyra gives these roles. */ given?: boolean }
 		| { type: 'channels'; voice?: boolean }
 		| { type: 'number'; min: number; max: number; unit?: string }
 		| {
@@ -198,7 +201,13 @@ export const pages: readonly Page[] = [
 			{
 				title: 'Public roles',
 				fields: [
-					{ key: 'rolesPublic', type: 'roles', label: 'Public roles', description: 'Every member can pick these for themselves.' },
+					{
+						key: 'rolesPublic',
+						type: 'roles',
+						given: true,
+						label: 'Public roles',
+						description: 'Every member can pick these for themselves.'
+					},
 					{
 						key: 'rolesRemoveInitial',
 						type: 'toggle',

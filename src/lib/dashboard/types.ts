@@ -14,6 +14,8 @@ export interface Role {
 	rawPosition: number;
 	/** Whether the role belongs to an integration, so nobody can give it. */
 	managed: boolean;
+	/** Whether the user can make Skyra give the role. Older versions of the API don't send it. */
+	assignable?: boolean;
 }
 
 export interface Emoji {
