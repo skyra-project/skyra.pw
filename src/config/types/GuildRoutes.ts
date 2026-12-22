@@ -1,5 +1,6 @@
 export enum GuildRoutes {
 	Channels = 'channels',
+	CommandPermissions = 'command-permissions',
 	DisabledCommands = 'disabled-commands',
 	Events = 'events',
 	Messages = 'messages',

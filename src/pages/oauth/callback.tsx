@@ -3,6 +3,7 @@ import type { TransformedLoginData } from '@config/types/ApiData';
 import { setAuthenticated } from '@contexts/AuthenticationContext';
 import { mergeDiscordPack } from '@contexts/DiscordPackContext';
 import GeneralPage from '@layout/General';
+import { resumeCommandPermissions } from '@utils/commandPermissions';
 import { BASE_WEB_URL, CLIENT_ID, CodeMatchRegex, FetchMethods, LocalStorageKeys } from '@utils/constants';
 import { apiFetch, saveState } from '@utils/util';
 import type { NextPage } from 'next';
@@ -14,7 +15,7 @@ const OauthCallback: NextPage = () => {
 	const [loading, setLoading] = useState(false);
 	const mergePack = mergeDiscordPack();
 	const writeAuthenticated = setAuthenticated();
-	const { push, query, asPath } = useRouter();
+	const { push, replace, query, asPath } = useRouter();
 
 	const finalizeAuthFlow = useCallback(
 		async (code: string | null) => {
@@ -47,6 +48,14 @@ const OauthCallback: NextPage = () => {
 	);
 
 	useEffect(() => {
+		// Only the command permissions page sends a state, signing in does not:
+		const params = new URL(window.location.href).searchParams;
+		const state = params.get('state');
+		if (state !== null) {
+			void replace(resumeCommandPermissions(state, params.get('code')) ?? '/oauth/auth-failed');
+			return;
+		}
+
 		void finalizeAuthFlow(
 			query.code ??
 				new URL(window?.location.href).searchParams.get('code') ??

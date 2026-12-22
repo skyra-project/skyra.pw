@@ -33,6 +33,18 @@ export const guildAddURL = (guildID: string) => {
 	return guildAuthURL.toString();
 };
 
+export const commandPermissionsURL = (state: string) => {
+	const url = new URL(DiscordOauthURL);
+	url.search = new URLSearchParams([
+		['redirect_uri', `${BASE_WEB_URL}/oauth/callback`],
+		['response_type', 'code'],
+		['scope', ['identify', 'applications.commands.permissions.update'].join(' ')],
+		['client_id', CLIENT_ID],
+		['state', state]
+	]).toString();
+	return url.toString();
+};
+
 export interface ExpirableLocalStorageStructure<T> {
 	expire: number;
 	data: T;
@@ -43,7 +55,8 @@ export enum LocalStorageKeys {
 	DiscordPack = 'discord_pack',
 	LastSync = 'last_sync',
 	Commands = 'commands',
-	Languages = 'languages'
+	Languages = 'languages',
+	CommandPermissions = 'command_permissions'
 }
 
 export enum FetchMethods {

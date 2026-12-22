@@ -77,6 +77,38 @@ interface FlattenedRole {
 	rawPosition: number;
 }
 
+export interface CommandPermissionChange {
+	command: string;
+	id: string;
+	/** `1` for roles, `2` for users. */
+	type: 1 | 2;
+	current: boolean | null;
+	permission: boolean;
+}
+
+export interface CommandPermissionProposal extends Omit<CommandPermissionChange, 'permission'> {
+	permission: boolean | null;
+	subcommands: { name: string; permission: boolean | null }[] | null;
+	conflict: 'command' | 'application' | null;
+	overlaps: string[];
+}
+
+export interface CommandPermissionsPreview {
+	commands: { id: string; name: string }[];
+	users: { id: string; name: string }[];
+	proposals: CommandPermissionProposal[];
+	unchanged: number;
+	disabled: string[];
+	hasAdministratorRoles: boolean;
+	hasModeratorRoles: boolean;
+	missingPermissions: string[];
+}
+
+export interface CommandPermissionsResult {
+	command: string;
+	status: 'applied' | 'outdated' | 'full' | 'rejected';
+}
+
 interface FlattenedChannel {
 	createdTimestamp: number;
 

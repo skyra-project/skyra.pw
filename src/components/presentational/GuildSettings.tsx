@@ -2,6 +2,7 @@ import type { FlattenedCommand } from '@config/types/ApiData';
 import { FilterRoutes, GuildRoutes } from '@config/types/GuildRoutes';
 import Dashboard from '@layout/Settings/Dashboard';
 import ChannelSettings from '@pages/Settings/ChannelSettings';
+import CommandPermissionsSettings from '@pages/Settings/CommandPermissionsSettings';
 import DisabledCommandSettings from '@pages/Settings/DisabledCommandSettings';
 import EventSettings from '@pages/Settings/EventSettings';
 import FilterCapitalsSettings from '@pages/Settings/Filter/FilterCapitalsSettings';
@@ -71,6 +72,8 @@ const GuildSettings: FC<GuildSettingsProps> = () => {
 		switch (joinedPath as GuildRoutes & FilterRoutes) {
 			case GuildRoutes.Channels:
 				return <ChannelSettings />;
+			case GuildRoutes.CommandPermissions:
+				return <CommandPermissionsSettings guildId={guildId} />;
 			case GuildRoutes.DisabledCommands:
 				return <DisabledCommandSettings setCommands={setCommands} commands={commands} />;
 			case GuildRoutes.Events:
