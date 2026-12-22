@@ -10,7 +10,13 @@ export type Field = BaseField &
 		| { type: 'toggle' | 'language' | 'channel' | 'role' | 'roles' | 'emojis' }
 		| { type: 'channels'; voice?: boolean }
 		| { type: 'number'; min: number; max: number; unit?: string }
-		| { type: 'duration'; /** The label for no duration, if it can be left out. */ none?: string }
+		| {
+				type: 'duration';
+				/** The label for no duration, if it can be left out. */
+				none?: string;
+				/** The setting with the punishment that lasts this long. Mutes and timeouts do need a duration. */
+				punishment?: string;
+		  }
 		| { type: 'choice'; choices: readonly (readonly [value: number, label: string])[] }
 		| { type: 'flags'; flags: readonly (readonly [bit: number, label: string])[] }
 		| { type: 'texts'; kind: TextKind; placeholder: string; /** The most entries it can have. */ max?: number }
@@ -37,6 +43,9 @@ export interface Page {
 export const MaxDuration = 5 * 365 * 24 * 60 * 60 * 1000;
 
 export const HardAction = { None: 0, Warning: 1, Kick: 2, Mute: 3, Softban: 4, Ban: 5, Timeout: 6 } as const;
+
+/** The durations a mute or a timeout can have, from 5 seconds to 28 days, in milliseconds. */
+export const TimeoutDuration = { Minimum: 5000, Maximum: 28 * 24 * 60 * 60 * 1000 } as const;
 
 interface FilterOptions {
 	id: string;
@@ -95,8 +104,9 @@ function makeFilter({ id, title, icon, description, prefix, fields = [], remove 
 						key: `${prefix}HardActionDuration`,
 						type: 'duration',
 						label: 'Duration',
-						description: 'For warnings, mutes and bans. Timeouts always need one, of up to 28 days.',
-						none: 'Permanent'
+						description: 'Mutes and timeouts need one, from 5 seconds to 28 days. Warnings and bans can be permanent.',
+						none: 'Permanent',
+						punishment: `${prefix}HardAction`
 					},
 					{
 						key: `${prefix}ThresholdMaximum`,

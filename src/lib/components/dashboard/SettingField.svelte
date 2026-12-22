@@ -13,12 +13,14 @@
 		value: unknown;
 		/** Whether the value is not the saved one. */
 		changed: boolean;
+		/** Whether the value is the duration of a mute or a timeout, which need one. */
+		needed: boolean;
 		guild: Guild;
 		languages: readonly Language[];
 		onchange: (value: unknown) => void;
 	}
 
-	const { field, value, changed, guild, languages, onchange }: Props = $props();
+	const { field, value, changed, needed, guild, languages, onchange }: Props = $props();
 
 	const describedby = $derived(field.description ? `${field.key}-description` : undefined);
 	const list = $derived((value ?? []) as string[]);
@@ -90,7 +92,7 @@
 				{describedby}
 			/>
 		{:else if field.type === 'duration'}
-			<DurationInput id={field.key} value={value as number | null} none={field.none} {onchange} {describedby} />
+			<DurationInput id={field.key} value={value as number | null} none={field.none} {needed} {changed} {onchange} {describedby} />
 		{:else if field.type === 'number'}
 			<!-- Saved values can be over the limits, which must not prevent saving the others: -->
 			<label class="input w-full">

@@ -1,4 +1,4 @@
-import { MaxDuration, type Field, type TextKind } from './pages.ts';
+import { HardAction, MaxDuration, TimeoutDuration, type Field, type TextKind } from './pages.ts';
 
 const SnowflakePattern = /^\d{17,20}$/;
 const MaxListLength = 1000;
@@ -30,6 +30,17 @@ export function isValidValue(field: Field, value: unknown): boolean {
 			return isInteger(value, 0, 0b111);
 	}
 }
+
+/** Whether a punishment cannot be permanent. */
+export function needsDuration(action: unknown) {
+	return action === HardAction.Mute || action === HardAction.Timeout;
+}
+
+export function isTimeoutDuration(value: unknown) {
+	return isInteger(value, TimeoutDuration.Minimum, TimeoutDuration.Maximum);
+}
+
+export const TimeoutDurationError = 'A mute or timeout needs a duration from 5 seconds to 28 days';
 
 function isSnowflake(value: unknown): value is string {
 	return typeof value === 'string' && SnowflakePattern.test(value);

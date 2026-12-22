@@ -1,5 +1,5 @@
 import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
-import { isValidValue } from '#lib/dashboard/values.ts';
+import { isValidValue, TimeoutDurationError } from '#lib/dashboard/values.ts';
 import { SettingsError, updateSettings } from '#lib/server/api.ts';
 import { getUser } from '#lib/server/dashboard.ts';
 import { pickSettings } from '#lib/server/settings.ts';
@@ -53,5 +53,6 @@ function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null)
 /** The API's reasons start with the setting's key, which only means something to developers. */
 function useLabel(fields: readonly Field[], reason: string): string {
 	const field = fields.find(({ key }) => reason.startsWith(`${key}: `));
+	if (field?.type === 'duration' && reason.endsWith('a mute or timeout needs a duration')) return TimeoutDurationError;
 	return field ? field.label + reason.slice(field.key.length) : reason;
 }

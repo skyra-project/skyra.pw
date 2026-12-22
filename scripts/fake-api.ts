@@ -5,7 +5,8 @@
  * Run it with `yarn dev:api`, and set `SKYRA_API_URL` and `SKYRA_API_SECRET` as `.env.example` explains.
  */
 import { createServer } from 'node:http';
-import { getFields, pages, type Field } from '../src/lib/dashboard/pages.ts';
+import { getFields, HardAction, pages, TimeoutDuration, type Field } from '../src/lib/dashboard/pages.ts';
+import { isTimeoutDuration, needsDuration } from '../src/lib/dashboard/values.ts';
 
 const Port = Number(process.env.FAKE_API_PORT ?? 8282);
 const Secret = process.env.SKYRA_API_SECRET ?? 'development-secret-for-yarn-dev-api';
@@ -34,9 +35,16 @@ function getDefault(field: Field): unknown {
 	}
 }
 
+// Two filters start as they could be saved before these punishments needed a duration, to see how the dashboard shows them:
+const OldPunishments = [
+	['selfmodLinksHardAction', HardAction.Mute],
+	['selfmodInvitesHardAction', HardAction.Timeout]
+];
+
 function getSettings(id: string) {
 	const settings =
-		servers.get(id) ?? Object.fromEntries([['id', id], ['stickyRoles', []], ...fields.map((field) => [field.key, getDefault(field)])]);
+		servers.get(id) ??
+		Object.fromEntries([['id', id], ['stickyRoles', []], ...fields.map((field) => [field.key, getDefault(field)]), ...OldPunishments]);
 	servers.set(id, settings);
 	return settings;
 }
@@ -127,6 +135,13 @@ createServer(async (request, response) => {
 		if (!/^(channel|role)s?$/.test(field.type) || value === null) return [];
 		return [value].flat().flatMap((entry) => (known.has(entry as string) ? [] : `${key}: ${entry} does not exist in the server`));
 	});
+	const next = { ...getSettings(id), ...Object.fromEntries(data) };
+	for (const field of fields) {
+		if (field.type !== 'duration' || !field.punishment || !data.some(([key]) => key === field.key || key === field.punishment)) continue;
+		if (!needsDuration(next[field.punishment]) || isTimeoutDuration(next[field.key])) continue;
+		const { Minimum, Maximum } = TimeoutDuration;
+		errors.push(`${field.key}: ${next[field.key]} is not between ${Minimum} and ${Maximum}, and a mute or timeout needs a duration`);
+	}
 	if (errors.length) return respond(400, errors);
 
 	for (const [key, value] of data) getSettings(id)[key] = value ?? getDefault(fields.find((field) => field.key === key)!);
