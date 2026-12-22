@@ -60,7 +60,8 @@
 	}
 
 	function setValue(key: string, value: unknown) {
-		edits = { ...changes, [key]: Array.isArray(value) ? getListEdit(getSavedList(key), value) : value };
+		const { [key]: _, ...rest } = changes;
+		edits = isSaved(key, value) ? rest : { ...rest, [key]: Array.isArray(value) ? getListEdit(getSavedList(key), value) : value };
 		status = 'idle';
 	}
 
