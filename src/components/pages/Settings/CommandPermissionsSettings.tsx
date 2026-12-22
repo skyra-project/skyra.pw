@@ -99,23 +99,21 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		return proposal.permission ? 'allow' : 'deny';
 	};
 
-	/** Gets the proposal's overlaps, except for the users who are getting their own permission, as it wins over their roles'. */
-	const getOverlaps = ({ command, overlaps }: CommandPermissionProposal) =>
-		overlaps.filter((id) => {
+	/** Gets who would be let in, except for the users who are getting their own permission, as it wins over their roles'. */
+	const getDenied = ({ command, denied }: CommandPermissionProposal) =>
+		denied.filter((id) => {
 			const own = proposals.find((proposal) => proposal.type === 2 && proposal.command === command && proposal.id === id);
 			return !own || getChoice(own) === 'keep';
 		});
 
-	/** Whether or not allowing this lets in members who are denied some other way. */
-	const opensDenied = (proposal: CommandPermissionProposal) => proposal.permission === true && getOverlaps(proposal).length > 0;
-
 	/** Whether or not the change is for the user to decide, as it isn't clear which side is right. */
 	const needsDecision = (proposal: CommandPermissionProposal): boolean =>
-		proposal.permission === null || proposal.conflict !== null || opensDenied(proposal);
+		proposal.permission === null || proposal.conflict !== null || (proposal.permission && getDenied(proposal).length > 0);
 
-	const getReasons = (proposal: CommandPermissionProposal) => {
-		const { conflict, current, permission, subcommands } = proposal;
-		const overlaps = getOverlaps(proposal);
+	/** Gets what to explain about a proposal, or about a group of them that only differ in their command. */
+	const getReasons = (proposal: CommandPermissionProposal, entries = [proposal]) => {
+		const { allowed, conflict, current, permission, subcommands } = proposal;
+		const denied = getDenied(proposal);
 		const target = getTargetName(proposal);
 		const wanted = permission ? 'allows' : 'denies';
 		const reasons: string[] = [];
@@ -140,12 +138,20 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 			reasons.push(`Skyra allows it, but in Discord ${target} can't use any of Skyra's commands. Allowing it makes an exception.`);
 		}
 
-		if (overlaps.length > 0) {
-			const names = overlaps.map((id) => preview?.users.find((user) => user.id === id)?.name ?? getRoleName(id)).join(', ');
+		const getNames = (ids: string[]) => ids.map((id) => preview?.users.find((user) => user.id === id)?.name ?? getRoleName(id)).join(', ');
+		// What only applies to the opposite of what Skyra says is shown once the user picks it:
+		if (denied.length > 0 && (permission !== false || entries.some((entry) => getChoice(entry) === 'allow'))) {
 			reasons.push(
-				permission
-					? `Some or all of it is denied to ${names}. If you allow it, those who also have ${target} will be able to use it, because this permission wins in Discord.`
-					: `Members who also have ${names} will still be able to use it, because in Discord one allowed role is enough.`
+				`Some or all of it is denied to ${getNames(
+					denied
+				)}. If you allow it, those who also have ${target} will be able to use it, because this permission wins in Discord.`
+			);
+		}
+		if (allowed.length > 0 && (permission !== true || entries.some((entry) => getChoice(entry) === 'deny'))) {
+			reasons.push(
+				`If you deny it, members who also have ${getNames(
+					allowed
+				)} will still be able to use it, because in Discord one allowed role is enough.`
 			);
 		}
 
@@ -216,7 +222,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 
 		return (
 			<>
-				{renderChoice(`${entries.length} commands for ${target}`, getReasons(entry), entries)}
+				{renderChoice(`${entries.length} commands for ${target}`, getReasons(entry, entries), entries)}
 				<Accordion TransitionProps={{ unmountOnExit: true }} sx={{ mb: 1.5 }}>
 					<AccordionSummary expandIcon={<ExpandMoreIcon />}>
 						<Typography variant="body2">{entries.map(({ command }) => getCommandName(command)).join(', ')}</Typography>
@@ -231,7 +237,8 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	// The same reason can apply to most commands, such as when a role can't use any of them, so it's asked once:
 	const conflicts = new Map<string, CommandPermissionProposal[]>();
 	for (const proposal of decisions) {
-		const key = JSON.stringify([proposal.id, proposal.current, proposal.permission, getReasons(proposal)]);
+		const { id, current, permission, conflict, subcommands, allowed } = proposal;
+		const key = JSON.stringify([id, current, permission, conflict, subcommands, allowed, getDenied(proposal)]);
 		conflicts.set(key, [...(conflicts.get(key) ?? []), proposal]);
 	}
 
@@ -249,7 +256,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	});
 
 	const undecided = decisions.filter((proposal) => getChoice(proposal) === 'keep').length;
-	const opened = decisions.filter((proposal) => opensDenied(proposal) && getChoice(proposal) === 'allow').length;
+	const opened = proposals.filter((proposal) => getChoice(proposal) === 'allow' && getDenied(proposal).length > 0).length;
 	const full = (preview?.commands ?? []).filter(({ id, size }) => {
 		const added = proposals.filter((entry) => entry.command === id && entry.current === null && getChoice(entry) !== 'keep').length;
 		return added > 0 && size + added > MaximumCommandPermissions;
@@ -370,7 +377,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 											'No changes'}
 									</Typography>
 								</AccordionSummary>
-								<AccordionDetails>{renderCommands(entries, getReasons)}</AccordionDetails>
+								<AccordionDetails>{renderCommands(entries, (entry) => getReasons(entry))}</AccordionDetails>
 							</Accordion>
 						);
 					})}

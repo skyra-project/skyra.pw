@@ -91,7 +91,10 @@ export interface CommandPermissionProposal extends Omit<CommandPermissionChange,
 	permission: boolean | null;
 	subcommands: { name: string; permission: boolean | null }[] | null;
 	conflict: 'command' | 'application' | null;
-	overlaps: string[];
+	/** The roles and users that would be let in if this was allowed. */
+	denied: string[];
+	/** The roles whose members would still be let in if this was denied. */
+	allowed: string[];
 }
 
 export interface CommandPermissionsPreview {
