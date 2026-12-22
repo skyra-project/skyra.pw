@@ -16,13 +16,14 @@ export const actions: Actions = {
 		const user = await requireUser(cookies, url.pathname);
 		if (!user.guilds.some((guild) => guild.id === params.id)) error(404, 'You are not in this server');
 
-		const changes = parseChanges(getFields(page), (await request.formData()).get('changes'));
+		const fields = getFields(page);
+		const changes = parseChanges(fields, (await request.formData()).get('changes'));
 		if (!changes) return fail(400, { errors: ['These settings are not valid'] });
 
 		try {
 			return { settings: pickSettings(await updateSettings(user.id, params.id, changes)) };
 		} catch (cause) {
-			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons });
+			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons.map((reason) => useLabel(fields, reason)) });
 			throw cause;
 		}
 	}
@@ -45,4 +46,10 @@ function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null)
 		return field !== undefined && isValidValue(field, value);
 	});
 	return valid && changes.length > 0 ? changes : null;
+}
+
+/** The API's reasons start with the setting's key, which only means something to developers. */
+function useLabel(fields: readonly Field[], reason: string): string {
+	const field = fields.find(({ key }) => reason.startsWith(`${key}: `));
+	return field ? field.label + reason.slice(field.key.length) : reason;
 }

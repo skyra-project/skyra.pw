@@ -4,6 +4,9 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
 	const user = await requireUser(cookies, url.pathname);
+	if (user.guilds.length === 0) return { guilds: [] };
+
+	// Discord gives 200 servers at most, which is also what the API takes at once:
 	const access = await getAccess(
 		user.id,
 		user.guilds.map((guild) => guild.id)

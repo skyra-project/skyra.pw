@@ -112,7 +112,14 @@ createServer(async (request, response) => {
 	if (request.method !== 'PATCH' || !settings) return respond(405, { error: 'Method Not Allowed' });
 
 	const data = body.data as [key: string, value: unknown][];
-	const errors = data.filter(([key]) => !fields.some((field) => field.key === key)).map(([key]) => `${key}: This setting does not exist`);
+	const guild = getGuild(id);
+	const known = new Set([...guild.channels, ...guild.roles].map((entry) => entry.id));
+	const errors = data.flatMap(([key, value]) => {
+		const field = fields.find((field) => field.key === key);
+		if (!field) return `${key}: This setting does not exist`;
+		if (!/^(channel|role)s?$/.test(field.type) || value === null) return [];
+		return [value].flat().flatMap((entry) => (known.has(entry as string) ? [] : `${key}: ${entry} does not exist in the server`));
+	});
 	if (errors.length) return respond(400, errors);
 
 	for (const [key, value] of data) getSettings(id)[key] = value ?? getDefault(fields.find((field) => field.key === key)!);
