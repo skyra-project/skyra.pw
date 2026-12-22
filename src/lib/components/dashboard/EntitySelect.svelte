@@ -27,7 +27,14 @@
 	const isKnown = $derived(value === null || groups.some((group) => group.options.some((option) => option.id === value)));
 </script>
 
-<select {id} class="select w-full" aria-describedby={describedby} bind:value={() => value ?? '', (selected) => onselect(selected || null)}>
+<!-- With `bind:value`, Svelte would look for the chosen option again after a list took it out, and leave this blank: -->
+<select
+	{id}
+	class="select w-full"
+	aria-describedby={describedby}
+	value={value ?? ''}
+	onchange={(event) => onselect(event.currentTarget.value || null)}
+>
 	<option value="">{none}</option>
 	{#if !isKnown}
 		<option {value}>Deleted ({value})</option>
