@@ -242,7 +242,7 @@ export const pages: readonly Page[] = [
 		id: 'logs',
 		title: 'Logs',
 		icon: 'icon-[ph--scroll-duotone]',
-		description: 'Where Skyra posts what happens in your server. It does not log what has no channel.',
+		description: 'Where Skyra posts what happens in your server. She does not log what has no channel.',
 		sections: [
 			{
 				title: 'Moderation',
@@ -324,7 +324,7 @@ export const pages: readonly Page[] = [
 		id: 'automod',
 		title: 'Automod',
 		icon: 'icon-[ph--robot-duotone]',
-		description: 'Skyra can act on its own on messages and reactions. Each filter has its own page.',
+		description: 'Skyra can act on her own on messages and reactions. Each filter has its own page.',
 		sections: [
 			{
 				title: 'Exceptions',
