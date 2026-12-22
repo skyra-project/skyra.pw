@@ -79,7 +79,16 @@
 		{:else if field.type === 'emojis'}
 			<EmojiList id={field.key} emojis={guild.emojis} values={list} {onchange} {describedby} />
 		{:else if field.type === 'texts'}
-			<TextList id={field.key} kind={field.kind} values={list} placeholder={field.placeholder} {onchange} {describedby} />
+			<TextList
+				id={field.key}
+				kind={field.kind}
+				values={list}
+				max={field.max}
+				{changed}
+				placeholder={field.placeholder}
+				{onchange}
+				{describedby}
+			/>
 		{:else if field.type === 'duration'}
 			<DurationInput id={field.key} value={value as number | null} none={field.none} {onchange} {describedby} />
 		{:else if field.type === 'number'}

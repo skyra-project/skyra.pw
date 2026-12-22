@@ -17,8 +17,9 @@ export function isValidValue(field: Field, value: unknown): boolean {
 		case 'roles':
 			return isList(value, isSnowflake);
 		case 'emojis':
+			return isList(value, isText);
 		case 'texts':
-			return isList(value, (entry) => typeof entry === 'string' && entry.length > 0 && entry.length <= 256);
+			return isList(value, isText, field.max);
 		case 'number':
 			return isInteger(value, field.min, field.max);
 		case 'duration':
@@ -34,12 +35,16 @@ function isSnowflake(value: unknown): value is string {
 	return typeof value === 'string' && SnowflakePattern.test(value);
 }
 
+function isText(value: unknown) {
+	return typeof value === 'string' && value.length > 0 && value.length <= 256;
+}
+
 function isInteger(value: unknown, min: number, max: number) {
 	return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
-function isList(value: unknown, check: (entry: unknown) => boolean) {
-	return Array.isArray(value) && value.length <= MaxListLength && new Set(value).size === value.length && value.every(check);
+function isList(value: unknown, check: (entry: unknown) => boolean, max = MaxListLength) {
+	return Array.isArray(value) && value.length <= max && new Set(value).size === value.length && value.every(check);
 }
 
 /** Turns what somebody wrote into an entry for a list, or `null` if it isn't valid. */

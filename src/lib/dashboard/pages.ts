@@ -13,7 +13,7 @@ export type Field = BaseField &
 		| { type: 'duration'; /** The label for no duration, if it can be left out. */ none?: string }
 		| { type: 'choice'; choices: readonly (readonly [value: number, label: string])[] }
 		| { type: 'flags'; flags: readonly (readonly [bit: number, label: string])[] }
-		| { type: 'texts'; kind: TextKind; placeholder: string }
+		| { type: 'texts'; kind: TextKind; placeholder: string; /** The most entries it can have. */ max?: number }
 	);
 
 export type TextKind = 'word' | 'website' | 'invite' | 'server';
@@ -352,7 +352,8 @@ export const pages: readonly Page[] = [
 				kind: 'word',
 				label: 'Words',
 				description: 'Start or end a word with * to also find it inside longer ones.',
-				placeholder: 'Add a word'
+				placeholder: 'Add a word',
+				max: 500
 			}
 		]
 	}),
@@ -369,7 +370,8 @@ export const pages: readonly Page[] = [
 				kind: 'website',
 				label: 'Allowed websites',
 				description: 'Use *.example.com to allow all of its subdomains. Discord is always allowed.',
-				placeholder: 'example.com'
+				placeholder: 'example.com',
+				max: 500
 			}
 		]
 	}),
