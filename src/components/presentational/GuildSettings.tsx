@@ -36,21 +36,23 @@ const GuildSettings: FC<GuildSettingsProps> = () => {
 	const fetchCommandsAndLanguages = useCallback(async () => {
 		setLoading(true);
 
-		setCommands(await fetchCommands());
+		try {
+			setCommands(await fetchCommands());
 
-		const languagesFromLocalStorage = loadState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages);
-		if (languagesFromLocalStorage && (process.env.NODE_ENV === 'development' || languagesFromLocalStorage.expire > Date.now())) {
-			setLanguages(languagesFromLocalStorage.data);
-		} else {
-			const languagesData = await apiFetch<string[]>('/languages');
-			setLanguages(languagesData);
-			saveState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages, {
-				expire: Date.now() + Time.Day * 6,
-				data: languagesData
-			});
+			const languagesFromLocalStorage = loadState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages);
+			if (languagesFromLocalStorage && (process.env.NODE_ENV === 'development' || languagesFromLocalStorage.expire > Date.now())) {
+				setLanguages(languagesFromLocalStorage.data);
+			} else {
+				const languagesData = await apiFetch<string[]>('/languages');
+				setLanguages(languagesData);
+				saveState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages, {
+					expire: Date.now() + Time.Day * 6,
+					data: languagesData
+				});
+			}
+		} finally {
+			setLoading(false);
 		}
-
-		setLoading(false);
 	}, []);
 
 	useEffect(() => {
