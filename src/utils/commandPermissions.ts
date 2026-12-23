@@ -2,14 +2,13 @@ import type { CommandPermissionChange } from '@config/types/ApiData';
 import { GuildRoutes } from '@config/types/GuildRoutes';
 import { commandPermissionsURL, LocalStorageKeys, type ExpirableLocalStorageStructure } from './constants';
 import { Time } from './skyraUtils';
-import { clearState, loadState, saveState } from './util';
 
 interface PendingCommandPermissions {
 	guildId: string;
 	changes: CommandPermissionChange[];
 }
 
-type StoredCommandPermissions = ExpirableLocalStorageStructure<PendingCommandPermissions & { state: string }>;
+type StoredCommandPermissions = ExpirableLocalStorageStructure<PendingCommandPermissions>;
 
 interface ReturnedCommandPermissions extends PendingCommandPermissions {
 	/** The code from Discord, or `null` if the user cancelled. */
@@ -19,18 +18,27 @@ interface ReturnedCommandPermissions extends PendingCommandPermissions {
 /** What the user came back from Discord with. It's only kept in memory, as the code is a credential. */
 let returned: ReturnedCommandPermissions | null = null;
 
+/** Each request has its own, as there may be another one in a different tab. */
+const getStorageKey = (state: string) => `${LocalStorageKeys.CommandPermissions}:${state}`;
+
 /**
  * Keeps the changes and sends the user to Discord, which only accepts them with an extra permission from the user.
  *
  * They're in the local storage rather than the session's because Discord's mobile app comes back in a new tab.
+ * @returns Whether or not the browser kept the changes. If it didn't, the user stays here.
  */
-export function requestCommandPermissions(guildId: string, changes: CommandPermissionChange[]) {
+export function requestCommandPermissions(guildId: string, changes: CommandPermissionChange[]): boolean {
 	const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-	saveState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions, {
-		expire: Date.now() + Time.Minute * 15,
-		data: { guildId, state, changes }
-	});
+	const pending: StoredCommandPermissions = { expire: Date.now() + Time.Minute * 15, data: { guildId, changes } };
+	try {
+		localStorage.setItem(getStorageKey(state), JSON.stringify(pending));
+	} catch {
+		// It's full or turned off:
+		return false;
+	}
+
 	window.location.assign(commandPermissionsURL(state));
+	return true;
 }
 
 /**
@@ -40,11 +48,12 @@ export function requestCommandPermissions(guildId: string, changes: CommandPermi
 export function resumeCommandPermissions(state: string, code: string | null): string | null {
 	clearExpiredCommandPermissions();
 
-	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
-	if (stored?.data.state !== state) return null;
+	const key = getStorageKey(state);
+	const stored = localStorage.getItem(key);
+	if (stored === null) return null;
 
-	clearState(LocalStorageKeys.CommandPermissions);
-	const { guildId, changes } = stored.data;
+	localStorage.removeItem(key);
+	const { guildId, changes } = (JSON.parse(stored) as StoredCommandPermissions).data;
 	returned = { guildId, changes, code };
 	return `/guilds/${guildId}/${GuildRoutes.CommandPermissions}`;
 }
@@ -62,6 +71,8 @@ export function takeCommandPermissions(guildId: string): ReturnedCommandPermissi
  * Removes the changes of a user who never came back from Discord.
  */
 export function clearExpiredCommandPermissions() {
-	const stored = loadState<StoredCommandPermissions>(LocalStorageKeys.CommandPermissions);
-	if (stored && stored.expire < Date.now()) clearState(LocalStorageKeys.CommandPermissions);
+	for (const key of Object.keys(localStorage).filter((key) => key.startsWith(getStorageKey('')))) {
+		const { expire } = JSON.parse(localStorage.getItem(key)!) as StoredCommandPermissions;
+		if (expire < Date.now()) localStorage.removeItem(key);
+	}
 }

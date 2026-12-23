@@ -1,5 +1,6 @@
 import type { CommandPermissionChange, CommandPermissionProposal, CommandPermissionsPreview, CommandPermissionsResult } from '@config/types/ApiData';
 import { useGuildDataContext } from '@contexts/Settings/GuildDataContext';
+import { useGuildSettingsChangesContext } from '@contexts/Settings/GuildSettingsChangesContext';
 import Section from '@layout/Settings/Section';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Divider, MenuItem, TextField, Typography } from '@mui/material';
@@ -54,12 +55,15 @@ const FailedStatusTexts: Record<Exclude<CommandPermissionsResult['status'], 'app
 
 const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guildId }) => {
 	const { guildData } = useGuildDataContext();
+	const { guildSettingsChanges } = useGuildSettingsChangesContext();
+	const hasUnsavedSettings = guildSettingsChanges !== undefined;
 
 	const [loading, setLoading] = useState(true);
 	const [preview, setPreview] = useState<CommandPermissionsPreview | null>(null);
 	const [choices, setChoices] = useState<Record<string, Choice>>({});
 	const [results, setResults] = useState<CommandPermissionsResult[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	const [isStorageFull, setIsStorageFull] = useState(false);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -95,8 +99,9 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 	}, [guildId]);
 
 	useEffect(() => {
+		// The preview comes from the saved settings, so it has to load again once they change:
 		void load();
-	}, [load]);
+	}, [load, hasUnsavedSettings]);
 
 	const getCommandName = (id: string) => preview?.commands.find((command) => command.id === id)?.name ?? id;
 	const getRoleName = (id: string) => {
@@ -446,12 +451,24 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 								to use it in Skyra.
 							</Alert>
 						)}
+						{hasUnsavedSettings && (
+							<Alert severity="warning">
+								You have settings that aren&apos;t saved. Save or reset them first, as they aren&apos;t part of these changes and
+								going to Discord would lose them.
+							</Alert>
+						)}
+						{isStorageFull && (
+							<Alert severity="error">
+								Your browser couldn&apos;t keep your choices for when you come back from Discord, so nothing was changed. Free up some
+								space or allow this site to store data, and try again.
+							</Alert>
+						)}
 					</Box>
 					<Button
 						color="primary"
 						variant="contained"
-						disabled={loading || changes.length === 0 || preview.missingPermissions.length > 0}
-						onClick={() => requestCommandPermissions(guildId, changes)}
+						disabled={loading || hasUnsavedSettings || changes.length === 0 || preview.missingPermissions.length > 0}
+						onClick={() => setIsStorageFull(!requestCommandPermissions(guildId, changes))}
 					>
 						{changes.length === 1 ? 'Apply 1 change in Discord' : `Apply ${changes.length} changes in Discord`}
 					</Button>
