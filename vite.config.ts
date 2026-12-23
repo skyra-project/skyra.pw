@@ -11,8 +11,8 @@ export default defineConfig({
 			csp: {
 				directives: {
 					'default-src': ['self'],
-					// The icons are part of the styles, as data:
-					'img-src': ['self', 'data:'],
+					// The icons are part of the styles, as data, and Discord has the avatars:
+					'img-src': ['self', 'data:', 'https://cdn.discordapp.com'],
 					'style-src-attr': ['unsafe-inline'],
 					'base-uri': ['none'],
 					'form-action': ['self'],
