@@ -11,6 +11,7 @@ import GavelIcon from '@mui/icons-material/Gavel';
 import RolesIcon from '@mui/icons-material/Group';
 import InputIcon from '@mui/icons-material/Input';
 import SettingsIcon from '@mui/icons-material/Settings';
+import CommandPermissionsIcon from '@mui/icons-material/VpnKey';
 import GuildIcon from '@presentational/GuildIcon';
 import ListItemLink from '@routing/ListItemLink';
 import { isNullish, noop } from '@sapphire/utilities';
@@ -232,6 +233,16 @@ const SettingsDrawerItems: FC<SettingsDrawerItemsProps> = ({ guildData, guildId,
 						href={`/guilds/${guildId}/${GuildRoutes.DisabledCommands}`}
 						itemText="Disable Commands"
 						Icon={<InputIcon />}
+					/>
+
+					{/* ------------------------------- */}
+
+					<ListItemLink
+						listItemOnClick={closeSidebarOnMobile}
+						listItemDisabled={!guildData || isLoading}
+						href={`/guilds/${guildId}/${GuildRoutes.CommandPermissions}`}
+						itemText="Migrate Permissions"
+						Icon={<CommandPermissionsIcon />}
 					/>
 				</List>
 			</Box>

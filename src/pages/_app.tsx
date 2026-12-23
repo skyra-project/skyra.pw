@@ -7,6 +7,7 @@ import type { EmotionCache } from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { CssBaseline, StyledEngineProvider, useMediaQuery } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
+import { clearExpiredCommandPermissions } from '@utils/commandPermissions';
 import { LocalStorageKeys } from '@utils/constants';
 import createEmotionCache from '@utils/createEmotionCache';
 import { clearState } from '@utils/util';
@@ -85,6 +86,7 @@ const App: NextPage<SkyraAppProps> = ({ Component, pageProps, emotionCache = cli
 
 		// Clear the old cookie consent local storage key
 		clearState(LocalStorageKeys.HasCookieConsent);
+		clearExpiredCommandPermissions();
 	}, []);
 
 	const isMobile = useMediaQuery(theme.breakpoints.down('md'));

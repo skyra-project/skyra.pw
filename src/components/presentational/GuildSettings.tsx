@@ -2,6 +2,7 @@ import type { FlattenedCommand } from '@config/types/ApiData';
 import { FilterRoutes, GuildRoutes } from '@config/types/GuildRoutes';
 import Dashboard from '@layout/Settings/Dashboard';
 import ChannelSettings from '@pages/Settings/ChannelSettings';
+import CommandPermissionsSettings, { type CommandPermissionChoices } from '@pages/Settings/CommandPermissionsSettings';
 import DisabledCommandSettings from '@pages/Settings/DisabledCommandSettings';
 import EventSettings from '@pages/Settings/EventSettings';
 import FilterCapitalsSettings from '@pages/Settings/Filter/FilterCapitalsSettings';
@@ -23,6 +24,8 @@ import { memo, useCallback, useEffect, useState, type FC } from 'react';
 
 interface GuildSettingsProps {}
 
+const NoChoices: CommandPermissionChoices = { choices: {} };
+
 const GuildSettings: FC<GuildSettingsProps> = () => {
 	const router = useRouter();
 
@@ -32,6 +35,13 @@ const GuildSettings: FC<GuildSettingsProps> = () => {
 
 	const [guildId, ...path] = router.query.id ?? ['', ['']];
 	const joinedPath = path.join('/');
+
+	const [permissionChoices, setPermissionChoices] = useState<Record<string, CommandPermissionChoices>>({});
+	const updatePermissionChoices = useCallback(
+		(update: (saved: CommandPermissionChoices) => CommandPermissionChoices) =>
+			setPermissionChoices((all) => ({ ...all, [guildId]: update(all[guildId] ?? NoChoices) })),
+		[guildId]
+	);
 
 	const fetchCommandsAndLanguages = useCallback(async () => {
 		setLoading(true);
@@ -71,6 +81,14 @@ const GuildSettings: FC<GuildSettingsProps> = () => {
 		switch (joinedPath as GuildRoutes & FilterRoutes) {
 			case GuildRoutes.Channels:
 				return <ChannelSettings />;
+			case GuildRoutes.CommandPermissions:
+				return (
+					<CommandPermissionsSettings
+						guildId={guildId}
+						saved={permissionChoices[guildId] ?? NoChoices}
+						setSaved={updatePermissionChoices}
+					/>
+				);
 			case GuildRoutes.DisabledCommands:
 				return <DisabledCommandSettings setCommands={setCommands} commands={commands} />;
 			case GuildRoutes.Events:
