@@ -42,13 +42,17 @@ export function parseLevel(code: string): Tile[][] {
 export function getCodeError(code: string): string | null {
 	if (!/^[0#PBZT. ]+$/.test(code)) return 'The code has characters that are not part of a level';
 
-	const lines = code.split('.');
-	const width = Math.max(...lines.map((line) => line.length));
-	if (Math.min(width, lines.length) < MinSize || Math.max(width, lines.length) > MaxSize) {
+	const { width, height } = getCodeSize(code);
+	if (Math.min(width, height) < MinSize || Math.max(width, height) > MaxSize) {
 		return `The level must be between ${MinSize}x${MinSize} and ${MaxSize}x${MaxSize}`;
 	}
 
 	return null;
+}
+
+function getCodeSize(code: string) {
+	const lines = code.split('.');
+	return { width: Math.max(...lines.map((line) => line.length)), height: lines.length };
 }
 
 export function serializeLevel(rows: readonly (readonly Tile[])[]): string {
@@ -81,9 +85,14 @@ export function getLevelErrors(rows: readonly (readonly Tile[])[]): string[] {
 	if (boxes !== targets) errors.push('The amount of boxes must match the amount of targets');
 	if (players === 0) errors.push('You must place the player');
 	if (players > 1) errors.push('You cannot have more than one player');
-	if (rows.length === MinSize && rows[0]?.length === MinSize) errors.push('The board must be at least 4x5 or 5x4');
 
+	// The code leaves out the empty tiles at the end of the rows, so its board may be narrower:
 	const code = serializeLevel(rows);
+	const { width, height } = getCodeSize(code);
+	if (Math.min(width, height) < MinSize || (width === MinSize && height === MinSize)) {
+		errors.push('The board must be at least 4x5 or 5x4, not counting the empty columns at the end');
+	}
+
 	if (code.length > MaxCodeLength || getMessageLength(code) > MaxMessageLength) {
 		errors.push('The board is too big for Discord, make it smaller or leave more tiles empty at the end of the rows');
 	}

@@ -57,22 +57,58 @@ const OptionType = { Subcommand: 1, SubcommandGroup: 2 } as const;
 
 /** The names Discord gives to the permissions commands require, by their bit. */
 const PermissionNames: Record<number, string> = {
+	0: 'Create Invite',
 	1: 'Kick Members',
 	2: 'Ban Members',
 	3: 'Administrator',
 	4: 'Manage Channels',
 	5: 'Manage Server',
+	6: 'Add Reactions',
 	7: 'View Audit Log',
+	8: 'Priority Speaker',
+	9: 'Video',
+	10: 'View Channels',
+	11: 'Send Messages',
+	12: 'Send Text-to-Speech Messages',
 	13: 'Manage Messages',
+	14: 'Embed Links',
+	15: 'Attach Files',
+	16: 'Read Message History',
+	17: 'Mention Everyone',
+	18: 'Use External Emoji',
+	19: 'View Server Insights',
+	20: 'Connect',
+	21: 'Speak',
 	22: 'Mute Members',
 	23: 'Deafen Members',
 	24: 'Move Members',
+	25: 'Use Voice Activity',
+	26: 'Change Nickname',
 	27: 'Manage Nicknames',
 	28: 'Manage Roles',
 	29: 'Manage Webhooks',
 	30: 'Manage Expressions',
+	31: 'Use Application Commands',
+	32: 'Request to Speak',
+	33: 'Manage Events',
 	34: 'Manage Threads',
-	40: 'Timeout Members'
+	35: 'Create Public Threads',
+	36: 'Create Private Threads',
+	37: 'Use External Stickers',
+	38: 'Send Messages in Threads',
+	39: 'Use Activities',
+	40: 'Timeout Members',
+	41: 'View Server Subscription Insights',
+	42: 'Use Soundboard',
+	43: 'Create Expressions',
+	44: 'Create Events',
+	45: 'Use External Sounds',
+	46: 'Send Voice Messages',
+	48: 'Set Voice Channel Status',
+	49: 'Create Polls',
+	50: 'Use External Apps',
+	51: 'Pin Messages',
+	52: 'Bypass Slowmode'
 };
 
 // The texts come from translators, so links can only lead to websites, and images are left out. HTML is read as text, since
@@ -94,6 +130,8 @@ const RetryDelay = 30 * 1000;
 
 let cached: { categories: CommandCategory[]; expires: number } | null = null;
 let pending: Promise<CommandCategory[]> | null = null;
+/** When the API can be asked again after a failure. */
+let retryAt = 0;
 
 /**
  * Gets Skyra's commands, grouped by category.
@@ -101,15 +139,15 @@ let pending: Promise<CommandCategory[]> | null = null;
  * The API allows 2 requests every 2 seconds per address, and all of the visitors share the website's, so this keeps the
  * result for a while. After that, visitors still get the last result while a new one is on its way, so nobody waits for the
  * API but the first one.
+ *
+ * @returns The commands, or `null` if the API failed a moment ago and there is nothing to show meanwhile.
  */
-export async function getCommands(): Promise<CommandCategory[]> {
-	if (!cached) return refreshCommands();
+export async function getCommands(): Promise<CommandCategory[] | null> {
+	const canRefresh = pending !== null || retryAt <= Date.now();
+	if (!cached) return canRefresh ? refreshCommands() : null;
 
-	if (cached.expires <= Date.now() && !pending) {
-		refreshCommands().catch((error) => {
-			console.error('Failed to refresh the commands:', error);
-			cached!.expires = Date.now() + RetryDelay;
-		});
+	if (cached.expires <= Date.now() && canRefresh && !pending) {
+		refreshCommands().catch((error) => console.error('Failed to refresh the commands:', error));
 	}
 	return cached.categories;
 }
@@ -119,6 +157,10 @@ function refreshCommands() {
 		.then((categories) => {
 			cached = { categories, expires: Date.now() + CacheDuration };
 			return categories;
+		})
+		.catch((error) => {
+			retryAt = Date.now() + RetryDelay;
+			throw error;
 		})
 		.finally(() => (pending = null));
 	return pending;
@@ -172,9 +214,22 @@ function transformCommand(command: ApiCommand): Command {
 function getAccess({ slashName, slashPermissions, permissionLevel }: ApiCommand): string | null {
 	if (slashName && slashPermissions !== undefined) {
 		if (slashPermissions === null) return null;
-		const permissions = BigInt(slashPermissions);
-		const names = Object.entries(PermissionNames).filter(([bit]) => permissions & (1n << BigInt(bit)));
-		return names.length ? names.map(([, name]) => name).join(', ') : 'Administrators';
+
+		let permissions = BigInt(slashPermissions);
+		// Discord leaves commands that ask for no permission at all to administrators:
+		if (permissions === 0n) return 'Administrators';
+
+		const names: string[] = [];
+		for (const [key, name] of Object.entries(PermissionNames)) {
+			const bit = 1n << BigInt(key);
+			if ((permissions & bit) === 0n) continue;
+			names.push(name);
+			permissions &= ~bit;
+		}
+
+		// Discord adds permissions from time to time:
+		if (permissions !== 0n) names.push(names.length ? 'and others' : 'Other permissions');
+		return names.join(', ');
 	}
 	return permissionLevel >= 6 ? 'Administrators' : permissionLevel >= 5 ? 'Moderators' : null;
 }
