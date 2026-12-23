@@ -1,11 +1,11 @@
 services:
   skyra.pw:
-    image: skyrabot/skyra.pw:latest
+    image: ghcr.io/skyra-project/skyra.pw:latest
     build: .
     container_name: skyra.pw
     restart: 'no'
-    tty: true
-    env_file:
-      - ./src/.env.production
+    environment:
+      ORIGIN: 'https://skyra.pw'
+      SKYRA_API_URL: '${SKYRA_API_URL:-}'
     ports:
       - '8281:8281'

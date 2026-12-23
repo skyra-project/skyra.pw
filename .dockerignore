@@ -1,8 +1,10 @@
-.dockerignore
 .git
-Dockerfile
+.github
+.svelte-kit
+.vscode
+build
 node_modules
-npm-debug.log
+Dockerfile
 README.md
-src/.next/
-src/.tsbuildinfo
+.env
+.env.*
