@@ -103,6 +103,7 @@
 		status = 'saving';
 		try {
 			const response = await fetch(`/servers/${guildId}/settings.json`, { signal: AbortSignal.timeout(15_000) });
+			loggedOut = response.status === 401;
 			if (!response.ok) throw new Error(`The settings failed to load with ${response.status}`);
 			onsave(guildId, await response.json());
 		} catch {
@@ -168,9 +169,9 @@
 		{#if loggedOut}
 			<p class="alert alert-error">
 				<span>
-					You are not logged in anymore, so this was not saved.
+					You are not logged in anymore{status === 'unsure' ? '' : ', so this was not saved'}.
 					<a href="/oauth/skyra/login?to=/servers" target="_blank" rel="external" class="link">Log in again in a new tab</a>, then come back
-					and save.
+					and {status === 'unsure' ? 'check again' : 'save'}.
 				</span>
 			</p>
 		{/if}

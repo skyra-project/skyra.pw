@@ -1,7 +1,7 @@
 import { applyListEdit, type ListEdit } from '#lib/dashboard/lists.ts';
 import { getFields, getPage, type Field } from '#lib/dashboard/pages.ts';
 import { FullListError, isListField, isValidListEdit, isValidValue, MaxListLength, TimeoutDurationError } from '#lib/dashboard/values.ts';
-import { getSettings, SettingsError, updateSettings } from '#lib/server/api.ts';
+import { getSettings, OutdatedError, SettingsError, updateSettings } from '#lib/server/api.ts';
 import { getUser } from '#lib/server/dashboard.ts';
 import { pickSettings } from '#lib/server/settings.ts';
 import { error, fail } from '@sveltejs/kit';
@@ -24,8 +24,7 @@ export const actions: Actions = {
 		if (!changes) return fail(400, { errors: ['These settings are not valid'] });
 
 		try {
-			await applyListEdits(user.id, params.id, fields, changes);
-			return { settings: pickSettings(await updateSettings(user.id, params.id, changes), fields) };
+			return { settings: pickSettings(await saveChanges(user.id, params.id, fields, changes), fields) };
 		} catch (cause) {
 			if (cause instanceof SettingsError) return fail(400, { errors: cause.reasons.map((reason) => useLabel(fields, reason)) });
 			throw cause;
@@ -54,21 +53,34 @@ function parseChanges(fields: readonly Field[], text: FormDataEntryValue | null)
 	return valid && changes.length > 0 ? changes : null;
 }
 
-/** Turns the edits of lists into whole lists, which is what the API takes, from how they are saved now. */
-async function applyListEdits(userId: string, guildId: string, fields: readonly Field[], changes: Change[]) {
-	const lists = new Map(fields.filter(isListField).map((field) => [field.key, field]));
-	if (!changes.some(([key]) => lists.has(key))) return;
+/** How many times to try again when somebody else changes the same lists meanwhile. */
+const MaxRetries = 3;
+
+async function saveChanges(userId: string, guildId: string, fields: readonly Field[], changes: readonly Change[], retries = 0) {
+	const lists = fields.filter(isListField).filter(({ key }) => changes.some(([changed]) => changed === key));
+	if (!lists.length) return updateSettings(userId, guildId, changes);
 
 	const settings = await getSettings(userId, guildId);
-	for (const change of changes) {
-		const field = lists.get(change[0]);
-		if (!field) continue;
-
-		const saved = new Set((settings[field.key] ?? []) as string[]);
-		const list = applyListEdit([...saved], change[1] as ListEdit);
-		if (list.length > Math.max(MaxListLength, saved.size)) throw new SettingsError([`${field.key}: ${FullListError}`]);
-		change[1] = list;
+	const previous = Object.fromEntries(lists.map(({ key }) => [key, settings[key]]));
+	try {
+		return await updateSettings(userId, guildId, applyListEdits(changes, previous), previous);
+	} catch (cause) {
+		if (!(cause instanceof OutdatedError)) throw cause;
+		if (retries === MaxRetries) error(409, 'Somebody else is changing these settings too, please try again');
+		return saveChanges(userId, guildId, fields, changes, retries + 1);
 	}
+}
+
+/** Turns the edits of lists into whole lists, which is what the API takes, from how they are saved now. */
+function applyListEdits(changes: readonly Change[], previous: Record<string, unknown>): Change[] {
+	return changes.map(([key, value]) => {
+		if (!(key in previous)) return [key, value];
+
+		const saved = new Set((previous[key] ?? []) as string[]);
+		const list = applyListEdit([...saved], value as ListEdit);
+		if (list.length > Math.max(MaxListLength, saved.size)) throw new SettingsError([`${key}: ${FullListError}`]);
+		return [key, list];
+	});
 }
 
 /** The API's reasons start with the setting's key, which only means something to developers. */

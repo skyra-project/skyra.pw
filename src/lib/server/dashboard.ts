@@ -1,7 +1,7 @@
 import type { Cookies } from '@sveltejs/kit';
 import { error, redirect } from '@sveltejs/kit';
-import { hasDashboard } from './api.ts';
 import { DiscordError, getUserGuilds, type UserGuild } from './discord.ts';
+import { hasDashboardLogin } from './oauth.ts';
 import { deleteSession, getSession } from './session.ts';
 
 interface DashboardUser {
@@ -20,7 +20,7 @@ export async function requireUser(cookies: Cookies, pathname: string): Promise<D
  * Their servers come from Discord with their token, so a session stops working once the token is revoked, which logging out does.
  */
 export async function getUser(cookies: Cookies): Promise<DashboardUser | null> {
-	if (!hasDashboard) error(404, 'This page does not exist');
+	if (!hasDashboardLogin) error(404, 'This page does not exist');
 
 	const session = getSession(cookies, 'skyra');
 	if (session?.token) {

@@ -30,7 +30,20 @@
 	}
 
 	function add(value: string | null) {
-		if (value && !values.includes(value)) onchange([...values, value]);
+		if (!value || values.includes(value)) return true;
+		if (values.length >= MaxListLength) {
+			error = FullListError;
+			return false;
+		}
+
+		error = '';
+		onchange([...values, value]);
+		return true;
+	}
+
+	function remove(value: string) {
+		error = '';
+		onchange(values.filter((entry) => entry !== value));
 	}
 
 	function addText() {
@@ -38,11 +51,7 @@
 
 		const value = parseEmoji(text);
 		if (!value) error = 'This is not an emoji';
-		else if (values.length >= MaxListLength && !values.includes(value)) error = FullListError;
-		else {
-			add(value);
-			text = '';
-		}
+		else if (add(value)) text = '';
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -54,7 +63,7 @@
 </script>
 
 <div class="flex w-full flex-col gap-2">
-	<Chips {values} {getLabel} {getImage} onremove={(value) => onchange(values.filter((entry) => entry !== value))} />
+	<Chips {values} {getLabel} {getImage} onremove={remove} />
 	<div class="join w-full">
 		<input
 			{id}

@@ -33,6 +33,9 @@ export const logins: readonly Login[] = Object.values(apps).flatMap((app) => {
 	return [{ app, clientId: entry.clientId, clientSecret: entry.clientSecret, hasDashboard: entry.hasDashboard }];
 });
 
+/** Whether people can use Skyra's dashboard, which takes being able to log in and out. */
+export const hasDashboardLogin = logins.some((login) => login.app.id === 'skyra' && login.hasDashboard);
+
 /** Gets the login of the app in a route's parameters, answering with a 404 when it has none. */
 export function getLogin(id: string): Login {
 	return logins.find((login) => login.app.id === id) ?? error(404, 'This page does not exist');

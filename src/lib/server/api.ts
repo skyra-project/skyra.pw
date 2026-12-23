@@ -17,6 +17,9 @@ export class SettingsError extends Error {
 	}
 }
 
+/** The settings changed after they were read, so the new ones were not saved. */
+export class OutdatedError extends Error {}
+
 /** Gets which of these servers have Skyra, and whether the user can change its settings in each, or `null` if Skyra could not tell. */
 export function getAccess(userId: string, guildIds: readonly string[]) {
 	return request<{ id: string; canManage: boolean | null }[]>(userId, 'POST', '/guilds/access', { guildIds });
@@ -30,9 +33,18 @@ export function getSettings(userId: string, guildId: string) {
 	return request<Settings>(userId, 'GET', `/guilds/${guildId}/settings`);
 }
 
-/** Changes a server's settings, where `null` sets one to its default. Returns all of them. */
-export function updateSettings(userId: string, guildId: string, changes: readonly (readonly [key: string, value: unknown])[]) {
-	return request<Settings>(userId, 'PATCH', `/guilds/${guildId}/settings`, { guild_id: guildId, data: changes });
+/**
+ * Changes a server's settings, where `null` sets one to its default. Returns all of them.
+ * @param previous The values some of the changes were made from. If one is no longer the saved one, nothing changes and this throws
+ * an {@link OutdatedError}.
+ */
+export function updateSettings(
+	userId: string,
+	guildId: string,
+	changes: readonly (readonly [key: string, value: unknown])[],
+	previous: Settings = {}
+) {
+	return request<Settings>(userId, 'PATCH', `/guilds/${guildId}/settings`, { guild_id: guildId, data: changes, previous });
 }
 
 let languages: { value: Promise<string[]>; expiresAt: number } | null = null;
@@ -71,6 +83,7 @@ async function request<T>(userId: string, method: string, path: string, body?: u
 		const reasons: unknown = await response.json().catch(() => null);
 		throw new SettingsError(Array.isArray(reasons) ? reasons.map(String) : ['Skyra rejected these settings']);
 	}
+	if (response.status === 409) throw new OutdatedError();
 	if (response.status === 413) throw new SettingsError(['These changes are too long to save at once, please make fewer and save them first']);
 	if (response.status === 403) error(403, "You can't change Skyra's settings in this server");
 	if (response.status === 404) error(404, 'Skyra is not in this server');

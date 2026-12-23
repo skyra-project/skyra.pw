@@ -31,16 +31,17 @@
 	const { id, groups, value, none, getOtherLabel = getDeletedLabel, onselect, describedby }: Props = $props();
 
 	const isKnown = $derived(value === null || groups.some((group) => group.options.some((option) => option.id === value)));
+
+	function onchange(event: Event & { currentTarget: HTMLSelectElement }) {
+		const id = event.currentTarget.value || null;
+		// A full list refuses it, and then this has to keep showing the current value:
+		event.currentTarget.value = value ?? '';
+		onselect(id);
+	}
 </script>
 
 <!-- With `bind:value`, Svelte would look for the chosen option again after a list took it out, and leave this blank: -->
-<select
-	{id}
-	class="select w-full"
-	aria-describedby={describedby}
-	value={value ?? ''}
-	onchange={(event) => onselect(event.currentTarget.value || null)}
->
+<select {id} class="select w-full" aria-describedby={describedby} value={value ?? ''} {onchange}>
 	<option value="">{none}</option>
 	{#if !isKnown}
 		<option {value}>{getOtherLabel(value!)}</option>
