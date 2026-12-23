@@ -60,17 +60,20 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}) {
 	}
 }
 
+/** The website used to keep the commands for six days, without a version. */
+const CommandsVersion = 1;
+
+interface SavedCommands extends ExpirableLocalStorageStructure<FlattenedCommand[]> {
+	version?: number;
+}
+
 /** Gets the commands, which are kept for an hour unless they are refreshed. */
 export async function fetchCommands(refresh = false): Promise<FlattenedCommand[]> {
-	const saved = refresh ? null : loadState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands);
-	if (saved) {
-		// The website used to keep them for six days, those lists can be older than an hour:
-		const remaining = saved.expire - Date.now();
-		if (process.env.NODE_ENV === 'development' || (remaining > 0 && remaining <= Time.Hour)) return saved.data;
-	}
+	const saved = refresh ? null : loadState<SavedCommands>(LocalStorageKeys.Commands);
+	if (saved?.version === CommandsVersion && (process.env.NODE_ENV === 'development' || saved.expire > Date.now())) return saved.data;
 
 	const data = await apiFetch<FlattenedCommand[]>('/commands');
-	saveState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands, { expire: Date.now() + Time.Hour, data });
+	saveState<SavedCommands>(LocalStorageKeys.Commands, { version: CommandsVersion, expire: Date.now() + Time.Hour, data });
 	return data;
 }
 
