@@ -3,32 +3,38 @@ import type { User } from '#lib/user.ts';
 import { error } from '@sveltejs/kit';
 import { SKYRA_CLIENT_SECRET } from '$app/env/private';
 import { SKYRA_CLIENT_ID } from '$app/env/public';
-import { hasSessions } from './session.ts';
-
-const DiscordApi = 'https://discord.com/api/v10';
+import { hasDashboard } from './api.ts';
+import { fetchDiscord } from './discord.ts';
+import { hasSessions, type Session } from './session.ts';
 
 interface Credentials {
 	clientId: string;
 	clientSecret: string | undefined;
+	hasDashboard: boolean;
 }
 
 /** The apps people can log in to. The other ones only have information pages. */
 const credentials: Partial<Record<AppId, Credentials>> = {
-	skyra: { clientId: SKYRA_CLIENT_ID, clientSecret: SKYRA_CLIENT_SECRET }
+	skyra: { clientId: SKYRA_CLIENT_ID, clientSecret: SKYRA_CLIENT_SECRET, hasDashboard }
 };
 
 export interface Login {
 	app: App;
 	clientId: string;
 	clientSecret: string;
+	/** The dashboard needs the user's servers, which takes keeping their token. */
+	hasDashboard: boolean;
 }
 
 export const logins: readonly Login[] = Object.values(apps).flatMap((app) => {
 	const entry = credentials[app.id];
 	if (!hasSessions || !entry?.clientSecret) return [];
 
-	return [{ app, clientId: entry.clientId, clientSecret: entry.clientSecret }];
+	return [{ app, clientId: entry.clientId, clientSecret: entry.clientSecret, hasDashboard: entry.hasDashboard }];
 });
+
+/** Whether people can use Skyra's dashboard, which takes being able to log in and out. */
+export const hasDashboardLogin = logins.some((login) => login.app.id === 'skyra' && login.hasDashboard);
 
 /** Gets the login of the app in a route's parameters, answering with a 404 when it has none. */
 export function getLogin(id: string): Login {
@@ -49,7 +55,7 @@ export function getAuthorizeUrl(login: Login, origin: string, state: string) {
 		client_id: login.clientId,
 		response_type: 'code',
 		redirect_uri: getRedirectUri(login, origin),
-		scope: 'identify',
+		scope: login.hasDashboard ? 'identify guilds' : 'identify',
 		state,
 		// Skips Discord's screen for those who authorized the app before:
 		prompt: 'none'
@@ -57,9 +63,9 @@ export function getAuthorizeUrl(login: Login, origin: string, state: string) {
 	return `https://discord.com/oauth2/authorize?${params}`;
 }
 
-/** Exchanges the code Discord gave for the user it belongs to. The access token isn't kept. */
-export async function fetchUser(login: Login, origin: string, code: string): Promise<User> {
-	const { access_token: token } = await request<{ access_token: string }>('/oauth2/token', {
+/** Exchanges the code Discord gave for the session of the user it belongs to. */
+export async function fetchSession(login: Login, origin: string, code: string): Promise<Omit<Session, 'expiresAt'>> {
+	const { access_token: token } = await fetchDiscord<{ access_token: string }>('/oauth2/token', {
 		method: 'POST',
 		body: new URLSearchParams({
 			grant_type: 'authorization_code',
@@ -70,15 +76,31 @@ export async function fetchUser(login: Login, origin: string, code: string): Pro
 		})
 	});
 
-	const user = await request<{ id: string; username: string; global_name: string | null; avatar: string | null }>('/users/@me', {
+	const data = await fetchDiscord<{ id: string; username: string; global_name: string | null; avatar: string | null }>('/users/@me', {
 		headers: { authorization: `Bearer ${token}` }
 	});
-	if (!user.id || !user.username) throw new Error('Discord answered without a user');
-	return { id: user.id, name: user.global_name ?? user.username, avatar: user.avatar };
+	if (!data.id || !data.username) throw new Error('Discord answered without a user');
+	const user: User = { id: data.id, name: data.global_name ?? data.username, avatar: data.avatar };
+	return { user, token: login.hasDashboard ? token : null };
 }
 
-async function request<T>(path: string, init: RequestInit): Promise<T> {
-	const response = await fetch(`${DiscordApi}${path}`, { ...init, signal: AbortSignal.timeout(10_000) });
-	if (!response.ok) throw new Error(`Discord answered ${path} with ${response.status}: ${await response.text()}`);
-	return (await response.json()) as T;
+/** How long to wait before each new attempt to revoke a token. */
+const RevokeDelays = [5000, 60_000, 600_000];
+
+/** Makes Discord reject the token, so the session stops working even if somebody copied it. If Discord fails, it tries again later. */
+export async function revokeToken(login: Login, token: string, attempt = 0) {
+	try {
+		await requestRevoke(login, token);
+	} catch (error) {
+		const delay = RevokeDelays[attempt];
+		console.error(`Failed to revoke a token, ${delay ? `trying again in ${delay / 1000} seconds` : 'so it works until it expires'}:`, error);
+		if (delay) setTimeout(() => void revokeToken(login, token, attempt + 1), delay).unref();
+	}
+}
+
+async function requestRevoke(login: Login, token: string) {
+	await fetchDiscord('/oauth2/token/revoke', {
+		method: 'POST',
+		body: new URLSearchParams({ token, token_type_hint: 'access_token', client_id: login.clientId, client_secret: login.clientSecret })
+	});
 }

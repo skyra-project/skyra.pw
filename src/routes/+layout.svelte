@@ -12,7 +12,7 @@
 </script>
 
 <div class="layout flex min-h-screen flex-col" style:--color={app.color}>
-	<Navbar {app} user={data.users[app.id]} />
+	<Navbar {app} user={data.users[app.id]} hasDashboard={data.hasDashboard} />
 	<main class="mx-4 flex grow flex-col items-center sm:mx-auto sm:w-5/6 lg:max-w-5xl xl:max-w-7xl">
 		{@render children()}
 	</main>

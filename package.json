@@ -9,6 +9,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"dev:api": "node --env-file-if-exists=.env scripts/fake-api.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"start": "node build",

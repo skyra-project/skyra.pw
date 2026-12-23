@@ -1,10 +1,18 @@
-import { getLogin } from '#lib/server/oauth.ts';
-import { deleteSession } from '#lib/server/session.ts';
+import { forgetGuilds } from '#lib/server/discord.ts';
+import { getLogin, revokeToken } from '#lib/server/oauth.ts';
+import { deleteSession, getSession } from '#lib/server/session.ts';
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = ({ params, cookies }) => {
-	const { app } = getLogin(params.app);
-	deleteSession(cookies, app.id);
-	redirect(303, app.path);
+export const POST: RequestHandler = async ({ params, cookies }) => {
+	const login = getLogin(params.app);
+	const token = getSession(cookies, login.app.id)?.token;
+	deleteSession(cookies, login.app.id);
+
+	if (token) {
+		forgetGuilds(token);
+		await revokeToken(login, token);
+	}
+
+	redirect(303, login.app.path);
 };

@@ -9,9 +9,10 @@
 		app: App;
 		/** Who is logged in to the app, `null` for nobody, or `undefined` when the app has no login. */
 		user: User | null | undefined;
+		hasDashboard: boolean;
 	}
 
-	const { app, user }: Props = $props();
+	const { app, user, hasDashboard }: Props = $props();
 
 	let y = $state(0);
 	let menu = $state<HTMLDetailsElement>();
@@ -99,6 +100,9 @@
 				</summary>
 				<ul class="dropdown-content menu z-1 mt-3 w-52 rounded-box bg-base-100 p-2 shadow-lg">
 					<li class="truncate menu-title sm:hidden">{user.name}</li>
+					{#if hasDashboard}
+						<li><a href="/servers"><span class="icon-[ph--hard-drives-duotone] size-4 text-primary"></span> Your servers</a></li>
+					{/if}
 					<li>
 						<form method="POST" action="/oauth/{app.id}/logout" class="p-0">
 							<button class="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5">
