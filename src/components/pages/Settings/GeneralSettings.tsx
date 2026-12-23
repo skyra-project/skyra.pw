@@ -3,24 +3,13 @@ import { useGuildSettingsChangesContext } from '@contexts/Settings/GuildSettings
 import { useGuildSettingsContext } from '@contexts/Settings/GuildSettingsContext';
 import Section from '@layout/Settings/Section';
 import SimpleGrid from '@material/SimpleGrid';
-import AutoSavingForm from '@mods/Formik/AutoSaveForm';
-import FormikTextField from '@mods/Formik/FormikTextField';
 import { ListItemText, MenuItem } from '@mui/material';
 import Select from '@selects/Select';
 import { memo, type FC } from 'react';
-import { object, SchemaOf, string } from 'yup';
 
 interface GeneralSettingsProps {
 	languages: string[];
 }
-
-interface FormShape {
-	prefix: string;
-}
-
-const validationSchema: SchemaOf<FormShape> = object({
-	prefix: string().required('Setting a prefix is required').min(1, 'Prefix has a minimum length of 1').max(11, 'Prefix has a maximum length of 10')
-});
 
 const GeneralSettings: FC<GeneralSettingsProps> = ({ languages }) => {
 	const { guildSettings } = useGuildSettingsContext();
@@ -65,27 +54,8 @@ const GeneralSettings: FC<GeneralSettingsProps> = ({ languages }) => {
 					xl: 12
 				}}
 			>
-				<AutoSavingForm
-					validationSchema={validationSchema}
-					initialValues={{ prefix: guildSettings.prefix }}
-					onSubmit={(values, formikHelpers) => {
-						formikHelpers.setSubmitting(true);
-						setGuildSettingsChanges({ prefix: values.prefix });
-
-						formikHelpers.setSubmitting(false);
-					}}
-				>
-					<FormikTextField<FormShape>
-						name="prefix"
-						label="Prefix"
-						TextFieldProps={{
-							placeholder: "This is your server's prefix, use it to trigger Skyra commands."
-						}}
-					/>
-				</AutoSavingForm>
 				<Select
 					title="Language"
-					FormControlProps={{ sx: { mt: 5 } }}
 					helperText="Select the language you want for this guild"
 					value={guildSettings.language}
 					onChange={(e) => setGuildSettingsChanges({ language: e.target.value })}

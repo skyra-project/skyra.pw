@@ -186,6 +186,12 @@ export interface FlattenedCommand {
 
 	name: string;
 
+	/** The name of the slash command, only for display, since it may differ from `name`. */
+	slashName?: string | null;
+
+	/** The description of the slash command, `description` is the message command's. */
+	slashDescription?: string | null;
+
 	permissionLevel: number;
 
 	preconditions: Preconditions;

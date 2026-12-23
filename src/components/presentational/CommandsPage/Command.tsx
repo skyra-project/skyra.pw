@@ -56,12 +56,16 @@ const Command: FC<CommandProps> = ({ command }) => {
 									fontWeight: 'bolder'
 								}}
 							>
-								{reactStringReplace(`s!${command.name}`, /(.{10})/g, (match, index) => (
-									<span key={index}>
-										<wbr />
-										{match}
-									</span>
-								))}
+								{reactStringReplace(
+									command.slashName ? `/${command.slashName}` : `@Skyra ${command.name}`,
+									/(.{10})/g,
+									(match, index) => (
+										<span key={index}>
+											<wbr />
+											{match}
+										</span>
+									)
+								)}
 							</Typography>
 						</Grid>
 						<Grid item xs={12} md={9}>
@@ -72,7 +76,7 @@ const Command: FC<CommandProps> = ({ command }) => {
 									color: 'text.secondary'
 								}}
 							>
-								<ExtendedHelpBody body={command.description} />
+								<ExtendedHelpBody body={command.slashDescription ?? command.description} />
 							</Typography>
 						</Grid>
 					</Grid>
@@ -86,7 +90,7 @@ const Command: FC<CommandProps> = ({ command }) => {
 								</Grid>
 								<Grid item>
 									{command.extendedHelp.usages.map((usage, key) => (
-										<ExtendedHelpBody key={key} body={`\`Skyra, ${command.name} ${usage}\``} />
+										<ExtendedHelpBody key={key} body={`\`@Skyra ${command.name} ${usage}\``} />
 									))}
 								</Grid>
 							</>
@@ -144,7 +148,7 @@ const Command: FC<CommandProps> = ({ command }) => {
 								<Grid item>
 									<ExtendedHelpBody
 										body={command.extendedHelp.examples
-											.map((example) => `- Skyra, ${command.name}${example ? ` *${example}*` : ''}`)
+											.map((example) => `- @Skyra ${command.name}${example ? ` *${example}*` : ''}`)
 											.join('\n')}
 									/>
 								</Grid>
