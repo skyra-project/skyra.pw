@@ -75,7 +75,7 @@
 			bind:value={text}
 			oninput={() => (error = '')}
 			{onkeydown}
-			{@attach (input) => input.setCustomValidity(error || getPendingError(text))}
+			{@attach (input) => input.setCustomValidity(text.trim() && (error || getPendingError(text)))}
 		/>
 		<button type="button" class="btn join-item" onclick={addText}>Add</button>
 	</div>

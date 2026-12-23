@@ -101,6 +101,7 @@
 	/** Loads the settings again to find out whether the changes were saved. */
 	async function checkSaved(guildId: string) {
 		status = 'saving';
+		loggedOut = false;
 		try {
 			const response = await fetch(`/servers/${guildId}/settings.json`, { signal: AbortSignal.timeout(15_000) });
 			loggedOut = response.status === 401;
