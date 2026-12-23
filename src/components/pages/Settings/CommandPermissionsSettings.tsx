@@ -10,11 +10,20 @@ import { FetchMethods } from '@utils/constants';
 import { apiFetch } from '@utils/util';
 import { Fragment, memo, useCallback, useEffect, useState, type FC } from 'react';
 
-interface CommandPermissionsSettingsProps {
-	guildId: string;
+type Choice = 'keep' | 'allow' | 'deny';
+
+/** What the user chose, which is kept outside of the page as saving the settings loads it again. */
+export interface CommandPermissionChoices {
+	choices: Record<string, Choice>;
+	/** What they sent to Discord, until there is a preview to get the choices from. */
+	changes?: CommandPermissionChange[];
 }
 
-type Choice = 'keep' | 'allow' | 'deny';
+interface CommandPermissionsSettingsProps {
+	guildId: string;
+	saved: CommandPermissionChoices;
+	setSaved: (update: (saved: CommandPermissionChoices) => CommandPermissionChoices) => void;
+}
 
 const getKey = (proposal: Pick<CommandPermissionProposal, 'command' | 'id'>) => `${proposal.command}:${proposal.id}`;
 
@@ -53,16 +62,18 @@ const FailedStatusTexts: Record<Exclude<CommandPermissionsResult['status'], 'app
 	failed: 'Discord stopped answering, so these may not have changed. Check them below and apply again:'
 };
 
-const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guildId }) => {
+const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guildId, saved, setSaved }) => {
 	const { guildData } = useGuildDataContext();
 	const { guildSettingsChanges } = useGuildSettingsChangesContext();
-	const hasUnsavedSettings = guildSettingsChanges !== undefined;
+	// Undoing the last change leaves an empty object:
+	const hasUnsavedSettings = Object.keys(guildSettingsChanges ?? {}).length > 0;
+	const { choices } = saved;
 
 	const [loading, setLoading] = useState(true);
 	const [preview, setPreview] = useState<CommandPermissionsPreview | null>(null);
-	const [choices, setChoices] = useState<Record<string, Choice>>({});
 	const [results, setResults] = useState<CommandPermissionsResult[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	const [previewError, setPreviewError] = useState<string | null>(null);
 	const [isStorageFull, setIsStorageFull] = useState(false);
 
 	const load = useCallback(async () => {
@@ -90,13 +101,18 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 		try {
 			const preview = await apiFetch<CommandPermissionsPreview>(`/guilds/${guildId}/command-permissions`);
 			setPreview(preview);
-			if (pending) setChoices(restoreChoices(preview.proposals, pending.changes));
+			setPreviewError(null);
+			setSaved((saved) => {
+				const changes = pending?.changes ?? saved.changes;
+				return changes ? { choices: restoreChoices(preview.proposals, changes) } : saved;
+			});
 		} catch (err) {
-			setError(getErrorText((err as Response).status));
+			setPreviewError(getErrorText((err as Response).status));
+			if (pending) setSaved(() => ({ choices: {}, changes: pending.changes }));
 		}
 
 		setLoading(false);
-	}, [guildId]);
+	}, [guildId, setSaved]);
 
 	useEffect(() => {
 		// The preview comes from the saved settings, so it has to load again once they change:
@@ -232,7 +248,9 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 					size="small"
 					value={value}
 					onChange={(event) =>
-						setChoices({ ...choices, ...Object.fromEntries(entries.map((entry) => [getKey(entry), event.target.value as Choice])) })
+						setSaved(({ choices }) => ({
+							choices: { ...choices, ...Object.fromEntries(entries.map((entry) => [getKey(entry), event.target.value as Choice])) }
+						}))
 					}
 					SelectProps={{ displayEmpty: true }}
 					inputProps={{ 'aria-label': label }}
@@ -315,6 +333,7 @@ const CommandPermissionsSettings: FC<CommandPermissionsSettingsProps> = ({ guild
 				</Typography>
 				<Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
 					{error && <Alert severity="error">{error}</Alert>}
+					{previewError && previewError !== error && <Alert severity="error">{previewError}</Alert>}
 					{applied > 0 && (
 						<Alert severity="success">
 							{applied === 1 ? '1 command was updated in Discord.' : `${applied} commands were updated in Discord.`}
