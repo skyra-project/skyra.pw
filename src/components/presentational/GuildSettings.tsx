@@ -17,7 +17,7 @@ import RoleSettings from '@pages/Settings/RoleSettings';
 import Loading from '@presentational/Loading';
 import { ExpirableLocalStorageStructure, LocalStorageKeys } from '@utils/constants';
 import { Time } from '@utils/skyraUtils';
-import { apiFetch, loadState, saveState } from '@utils/util';
+import { apiFetch, fetchCommands, loadState, saveState } from '@utils/util';
 import { useRouter } from 'next/router';
 import { memo, useCallback, useEffect, useState, type FC } from 'react';
 
@@ -36,31 +36,23 @@ const GuildSettings: FC<GuildSettingsProps> = () => {
 	const fetchCommandsAndLanguages = useCallback(async () => {
 		setLoading(true);
 
-		const commandsFromLocalStorage = loadState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands);
-		if (commandsFromLocalStorage && (process.env.NODE_ENV === 'development' || commandsFromLocalStorage.expire > Date.now())) {
-			setCommands(commandsFromLocalStorage.data);
-		} else {
-			const commandsData = await apiFetch<FlattenedCommand[]>('/commands');
-			setCommands(commandsData);
-			saveState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands, {
-				expire: Date.now() + Time.Day * 6,
-				data: commandsData
-			});
-		}
+		try {
+			setCommands(await fetchCommands());
 
-		const languagesFromLocalStorage = loadState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages);
-		if (languagesFromLocalStorage && (process.env.NODE_ENV === 'development' || languagesFromLocalStorage.expire > Date.now())) {
-			setLanguages(languagesFromLocalStorage.data);
-		} else {
-			const languagesData = await apiFetch<string[]>('/languages');
-			setLanguages(languagesData);
-			saveState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages, {
-				expire: Date.now() + Time.Day * 6,
-				data: languagesData
-			});
+			const languagesFromLocalStorage = loadState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages);
+			if (languagesFromLocalStorage && (process.env.NODE_ENV === 'development' || languagesFromLocalStorage.expire > Date.now())) {
+				setLanguages(languagesFromLocalStorage.data);
+			} else {
+				const languagesData = await apiFetch<string[]>('/languages');
+				setLanguages(languagesData);
+				saveState<ExpirableLocalStorageStructure<string[]>>(LocalStorageKeys.Languages, {
+					expire: Date.now() + Time.Day * 6,
+					data: languagesData
+				});
+			}
+		} finally {
+			setLoading(false);
 		}
-
-		setLoading(false);
 	}, []);
 
 	useEffect(() => {

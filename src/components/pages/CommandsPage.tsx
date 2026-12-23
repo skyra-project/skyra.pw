@@ -4,10 +4,8 @@ import RefreshCommandsButton from '@layout/RefreshCommandsButton';
 import UiSearchBar from '@material/UiSearchBar';
 import Category from '@presentational/CommandsPage/Category';
 import Loading from '@presentational/Loading';
-import { ExpirableLocalStorageStructure, LocalStorageKeys } from '@utils/constants';
-import { Time } from '@utils/skyraUtils';
 import { useWindowSize } from '@utils/useWindowSize';
-import { apiFetch, loadState, saveState } from '@utils/util';
+import { fetchCommands } from '@utils/util';
 import debounce from 'lodash/debounce';
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 
@@ -19,30 +17,20 @@ const CommandsPage: FC = () => {
 	const [commands, setCommands] = useState<FlattenedCommand[]>([]);
 	const [loading, setLoading] = useState(false);
 
-	const fetchCommands = useCallback(async () => {
+	const loadCommands = useCallback(async () => {
 		setLoading(true);
 
-		const commandsFromLocalStorage = loadState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands);
-		if (commandsFromLocalStorage && (process.env.NODE_ENV === 'development' || commandsFromLocalStorage.expire > Date.now())) {
-			setCommands(commandsFromLocalStorage.data);
-		} else {
-			try {
-				const commandsData = await apiFetch<FlattenedCommand[]>('/commands');
-				setCommands(commandsData);
-				saveState<ExpirableLocalStorageStructure<FlattenedCommand[]>>(LocalStorageKeys.Commands, {
-					expire: Date.now() + Time.Day * 6,
-					data: commandsData
-				});
-			} catch (error) {
-				setLoading(false);
-			}
+		try {
+			setCommands(await fetchCommands());
+		} catch (error) {
+			setLoading(false);
 		}
 
 		setLoading(false);
 	}, []);
 
 	useEffect(() => {
-		void fetchCommands();
+		void loadCommands();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

@@ -1,9 +1,9 @@
-import type { TransformedLoginData } from '@config/types/ApiData';
+import type { FlattenedCommand, TransformedLoginData } from '@config/types/ApiData';
 import type { Selfmod } from '@config/types/ConfigurableData';
 import type { GuildSettings } from '@config/types/GuildSettings';
 import Router from 'next/router';
 import type { ValuesType } from 'utility-types';
-import { BASE_API_URL, FetchMethods, LocalStorageKeys } from './constants';
+import { BASE_API_URL, FetchMethods, LocalStorageKeys, type ExpirableLocalStorageStructure } from './constants';
 import isBrowser from './isBrowser';
 import { Time } from './skyraUtils';
 
@@ -57,6 +57,28 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}) {
 		throw response;
 	} else {
 		return jsonResponse as T;
+	}
+}
+
+/** The website used to keep the commands for six days, without a version. */
+const CommandsVersion = 1;
+
+interface SavedCommands extends ExpirableLocalStorageStructure<FlattenedCommand[]> {
+	version?: number;
+}
+
+/** Gets the commands, which are kept for an hour unless they are refreshed, or for longer while Skyra doesn't answer. */
+export async function fetchCommands(refresh = false): Promise<FlattenedCommand[]> {
+	const saved = refresh ? null : loadState<SavedCommands>(LocalStorageKeys.Commands);
+	if (saved?.version === CommandsVersion && (process.env.NODE_ENV === 'development' || saved.expire > Date.now())) return saved.data;
+
+	try {
+		const data = await apiFetch<FlattenedCommand[]>('/commands');
+		saveState<SavedCommands>(LocalStorageKeys.Commands, { version: CommandsVersion, expire: Date.now() + Time.Hour, data });
+		return data;
+	} catch (error) {
+		if (saved) return saved.data;
+		throw error;
 	}
 }
 
